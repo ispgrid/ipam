@@ -1,5 +1,6 @@
 <?php
 
+use Illuminate\Support\Facades\DB;
 use Ispgrid\Ipam\Abilities;
 use Ispgrid\Ipam\History;
 use Ispgrid\Ipam\Models\Nat;
@@ -41,6 +42,15 @@ it('refuses a name that is empty, too long or taken', function (string $name) {
 
     expect(Section::query()->count())->toBe(1);
 })->with(['empty' => '  ', 'too long' => str_repeat('a', 61), 'taken' => 'main']);
+
+it('says it was just added when somebody else was faster', function () {
+    $this->actingAs(staffWith(Abilities::EDIT));
+    Section::creating(function (): void {
+        DB::connection('ipam')->table('sections')->insertOrIgnore(['name' => 'POP B']);
+    });
+
+    sections()->call('create')->set('name', 'POP B')->call('save')->assertHasErrors('name')->assertSee('POP B was just added by someone else.');
+});
 
 it('moves ISPGrid\'s ranges to another section', function () {
     $main = Section::ispgrid();

@@ -3,6 +3,7 @@
 use App\Livewire\Concerns\AuthorizesEveryRequest;
 use App\Livewire\Concerns\ShowsToasts;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Ispgrid\Ipam\Abilities;
@@ -70,10 +71,16 @@ new #[Title('Sections')] class extends Component
 
         $old = $section->exists ? $section->name : null;
 
-        DB::connection('ipam')->transaction(function () use ($section, $old): void {
-            $section->fill(['name' => $this->name])->save();
-            History::record($old === null ? 'section-added' : 'section-changed', $section->name, ['Name' => $old], ['Name' => $section->name], ['section' => $section->id]);
-        });
+        try {
+            DB::connection('ipam')->transaction(function () use ($section, $old): void {
+                $section->fill(['name' => $this->name])->save();
+                History::record($old === null ? 'section-added' : 'section-changed', $section->name, ['Name' => $old], ['Name' => $section->name], ['section' => $section->id]);
+            });
+        } catch (UniqueConstraintViolationException) {
+            $this->addError('name', __(':name was just added by someone else.', ['name' => $this->name]));
+
+            return;
+        }
 
         $this->toast($old === null ? __('Section added.') : __('Section saved.'));
         $this->dispatch('modal-close', name: 'ipam-section-form');
@@ -120,9 +127,9 @@ new #[Title('Sections')] class extends Component
             if ($section->blocks_count + $section->addresses_count + $section->nats_count > 0) {
                 return __(':name is not empty: :blocks, :addresses, :nats.', [
                     'name' => $section->name,
-                    'blocks' => trans_choice(':count block|:count blocks', $section->blocks_count),
-                    'addresses' => trans_choice(':count address|:count addresses', $section->addresses_count),
-                    'nats' => trans_choice(':count NAT entry|:count NAT entries', $section->nats_count),
+                    'blocks' => trans_choice(':count block|:count blocks', $section->blocks_count, ['count' => number_format($section->blocks_count)]),
+                    'addresses' => trans_choice(':count address|:count addresses', $section->addresses_count, ['count' => number_format($section->addresses_count)]),
+                    'nats' => trans_choice(':count NAT entry|:count NAT entries', $section->nats_count, ['count' => number_format($section->nats_count)]),
                 ]);
             }
 

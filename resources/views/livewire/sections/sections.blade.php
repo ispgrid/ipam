@@ -20,7 +20,7 @@
             <div wire:key="section-{{ $section->id }}" class="ipam-row">
                 <span class="flex flex-wrap items-baseline gap-2">
                     <x-ui.link href="{{ route('ipam.index', ['section' => $section->id]) }}" wire:navigate>{{ $section->name }}</x-ui.link>
-                    <span class="text-zinc-600 dark:text-zinc-400">{{ trans_choice(':count block|:count blocks', $section->blocks_count) }}</span>
+                    <span class="text-zinc-600 dark:text-zinc-400">{{ trans_choice(':count block|:count blocks', $section->blocks_count, ['count' => number_format($section->blocks_count)]) }}</span>
                 </span>
                 <span class="flex flex-wrap items-center justify-between gap-2">
                     <label class="flex items-center gap-2">
