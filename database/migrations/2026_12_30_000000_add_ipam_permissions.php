@@ -13,7 +13,7 @@ return new class extends Migration
     {
         $now = now();
 
-        foreach (['view-ipam'] as $name) {
+        foreach (['view-ipam', 'edit-ipam'] as $name) {
             DB::table('permissions')->insertOrIgnore(['name' => $name, 'guard_name' => 'web', 'created_at' => $now, 'updated_at' => $now]);
         }
 

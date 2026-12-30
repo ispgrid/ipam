@@ -1,0 +1,19 @@
+{
+  "code": 200,
+  "success": true,
+  "data": [
+    {
+      "id": "1",
+      "name": "default",
+      "description": "default L2 domain",
+      "sections": null
+    },
+    {
+      "id": "2",
+      "name": "POP A",
+      "description": null,
+      "sections": null
+    }
+  ],
+  "time": 0.01
+}

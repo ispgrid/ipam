@@ -21,3 +21,7 @@ it('gives no role but Admin a box on install', function () {
 
     expect($roles->all())->toBe([]);
 });
+
+it('ticks the boxes that a box needs', function () {
+    expect(app(Permissions::class)->withImplied([Abilities::EDIT]))->toBe(['edit-ipam', 'view-ipam', 'view-network']);
+});
