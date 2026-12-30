@@ -6,6 +6,7 @@ use Ispgrid\Ipam\Abilities;
 use Ispgrid\Ipam\IspgridRanges;
 use Ispgrid\Ipam\Models\Block;
 use Ispgrid\Ipam\Models\Section;
+use Ispgrid\Ipam\Overlap;
 use Ispgrid\Ipam\Search;
 use Ispgrid\Ipam\Tree\BlockTree;
 use Ispgrid\Ipam\Tree\TreeRows;
@@ -125,6 +126,15 @@ new #[Title('IPAM')] class extends Component
     public function ispgridIsTooOld(): bool
     {
         return $this->current->is_ispgrid && ! app(IspgridRanges::class)->available();
+    }
+
+    /**
+     * @return list<Overlap>
+     */
+    #[Computed]
+    public function overlaps(): array
+    {
+        return Overlap::all();
     }
 
     #[Computed]

@@ -9,6 +9,7 @@ use Illuminate\Validation\Rule;
 use Ispgrid\Ipam\Abilities;
 use Ispgrid\Ipam\History;
 use Ispgrid\Ipam\Models\Section;
+use Ispgrid\Ipam\Overlap;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
@@ -43,6 +44,15 @@ new #[Title('Sections')] class extends Component
     public function sections(): Collection
     {
         return Section::query()->withCount('blocks')->orderBy('name')->get();
+    }
+
+    /**
+     * @return list<Overlap>
+     */
+    #[Computed]
+    public function overlaps(): array
+    {
+        return Overlap::all();
     }
 
     public function create(): void
@@ -113,7 +123,7 @@ new #[Title('Sections')] class extends Component
             return $chosen;
         });
 
-        unset($this->sections);
+        unset($this->sections, $this->overlaps);
         $this->toast(__('ISPGrid\'s ranges now show in :name.', ['name' => $section->name]));
     }
 

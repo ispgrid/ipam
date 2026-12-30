@@ -15,29 +15,41 @@
         </div>
     </div>
 
-    <div class="ipam-split divide-y divide-zinc-200 overflow-hidden rounded-xl border border-zinc-200 bg-white text-sm dark:divide-zinc-700 dark:border-zinc-700 dark:bg-zinc-900">
+    @include('ipam::parts.overlaps', ['overlaps' => $this->overlaps, 'mayEdit' => true, 'link' => false])
+
+    @if ($this->sections->count() > 1)
+        <div class="max-w-sm">
+            <x-ui.select
+                name="ranges"
+                wire:change="showRanges($event.target.value)"
+                :label="__('Show ISPGrid\'s IP ranges in')"
+                :options="$this->sections->pluck('name', 'id')->all()"
+                :selected="$this->sections->firstWhere('is_ispgrid', true)?->id"
+                :description="__('IPAM compares them with your records in this section only.')"
+            />
+        </div>
+    @endif
+
+    <div class="divide-y divide-zinc-200 overflow-hidden rounded-xl border border-zinc-200 bg-white text-sm dark:divide-zinc-700 dark:border-zinc-700 dark:bg-zinc-900">
         @foreach ($this->sections as $section)
-            <div wire:key="section-{{ $section->id }}" class="ipam-row">
+            <div wire:key="section-{{ $section->id }}" class="flex flex-wrap items-center justify-between gap-2 px-4 py-2">
                 <span class="flex flex-wrap items-baseline gap-2">
                     <x-ui.link href="{{ route('ipam.index', ['section' => $section->id]) }}" wire:navigate>{{ $section->name }}</x-ui.link>
                     <span class="text-zinc-600 dark:text-zinc-400">{{ trans_choice(':count block|:count blocks', $section->blocks_count, ['count' => number_format($section->blocks_count)]) }}</span>
+                    @if ($section->is_ispgrid && $loop->count > 1)
+                        <x-ui.badge color="green">ISPGrid</x-ui.badge>
+                    @endif
                 </span>
-                <span class="flex flex-wrap items-center justify-between gap-2">
-                    <label class="flex items-center gap-2">
-                        <input type="radio" name="ispgrid" value="{{ $section->id }}" class="size-4 accent-ink dark:accent-signal" wire:click="showRanges({{ $section->id }})" @checked($section->is_ispgrid)>
-                        <span>{{ __('ISPGrid\'s ranges show here') }}</span>
-                    </label>
-                    <span class="flex gap-1">
-                        <x-ui.button size="sm" variant="ghost" wire:click="edit({{ $section->id }})">{{ __('Rename') }}</x-ui.button>
-                        <x-ui.button
-                            size="sm"
-                            variant="ghost"
-                            icon="trash"
-                            class="text-red-600 dark:text-red-400"
-                            wire:click="delete({{ $section->id }})"
-                            wire:confirm="{{ __('Delete the section :name?', ['name' => $section->name]) }}"
-                        >{{ __('Delete') }}</x-ui.button>
-                    </span>
+                <span class="flex gap-1">
+                    <x-ui.button size="sm" variant="ghost" wire:click="edit({{ $section->id }})">{{ __('Rename') }}</x-ui.button>
+                    <x-ui.button
+                        size="sm"
+                        variant="ghost"
+                        icon="trash"
+                        class="text-red-600 dark:text-red-400"
+                        wire:click="delete({{ $section->id }})"
+                        wire:confirm="{{ __('Delete the section :name?', ['name' => $section->name]) }}"
+                    >{{ __('Delete') }}</x-ui.button>
                 </span>
             </div>
         @endforeach

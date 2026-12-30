@@ -10,6 +10,7 @@ use Ispgrid\Ipam\Import\PhpIpam;
 use Ispgrid\Ipam\Import\PhpIpamError;
 use Ispgrid\Ipam\Import\RunImport;
 use Ispgrid\Ipam\Models\Section;
+use Ispgrid\Ipam\Overlap;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
@@ -115,6 +116,15 @@ new #[Title('Bring data over from phpIPAM')] class extends Component
     public function rangesSection(): ?string
     {
         return Section::query()->count() > 1 ? Section::ispgrid()->name : null;
+    }
+
+    /**
+     * @return list<Overlap>
+     */
+    #[Computed]
+    public function overlaps(): array
+    {
+        return Overlap::all();
     }
 
     public function read(Mapper $mapper): void

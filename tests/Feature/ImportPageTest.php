@@ -52,6 +52,18 @@ it('reads, shows and copies', function () {
     importPage()->call('read')->assertSee('Everything is already here.')->assertDontSee('Copy to ISPGrid');
 });
 
+it('says after the copy when ISPGrid gives out addresses of what came over', function () {
+    fakePhpIpam();
+    // phpIPAM's blocks are in its section Main.
+    Section::ispgrid()->update(['name' => 'Customers']);
+    ispgridRange('203.0.113.64/27', name: 'Static pool');
+    $this->actingAs(staffWith(Abilities::EDIT));
+
+    importPage()->call('read')->call('copy')->assertHasNoErrors()
+        ->assertSeeInOrder(['Copied: 3 sections', 'also written down in IPAM', '203.0.113.64', 'Static pool', 'Main', '7 addresses written down', 'show in the section Customers'])
+        ->assertSee('is marked "Check"');
+});
+
 it('says what is wrong and stays on the first step', function () {
     fakePhpIpam(['sections' => fn () => phpIpamSaysNo(403, 'Invalid token')]);
     $this->actingAs(staffWith(Abilities::EDIT));

@@ -59,6 +59,8 @@
     @elseif ($step === 'copy')
         <x-ui.alert variant="success">{{ $this->copiedText }}</x-ui.alert>
 
+        @include('ipam::parts.overlaps', ['overlaps' => $this->overlaps, 'mayEdit' => true, 'link' => false])
+
         <div class="grid grid-cols-1 gap-1">
             @if ($this->rangesSection !== null)
                 <x-ui.text>

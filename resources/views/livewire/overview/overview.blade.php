@@ -79,6 +79,8 @@
                 <x-ui.alert>{{ __('Update ISPGrid to see its IP ranges and customers\' static IPs here.') }}</x-ui.alert>
             @endif
 
+            @include('ipam::parts.overlaps', ['overlaps' => $this->overlaps, 'mayEdit' => $this->mayEdit, 'link' => true])
+
             @if ($this->rows === [])
                 <x-ui.card>
                     <x-ui.text muted>{{ __('No blocks yet.') }}</x-ui.text>

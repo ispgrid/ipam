@@ -52,6 +52,24 @@ it('says it was just added when somebody else was faster', function () {
     sections()->call('create')->set('name', 'POP B')->call('save')->assertHasErrors('name')->assertSee('POP B was just added by someone else.');
 });
 
+it('has one select for the section with ISPGrid\'s ranges, and marks that section in the list', function () {
+    $this->actingAs(staffWith(Abilities::EDIT));
+    $label = 'Show ISPGrid\'s IP ranges in';
+
+    // Nothing to choose from yet.
+    sections()->assertDontSee($label);
+
+    $other = Section::query()->create(['name' => 'POP B']);
+    Section::query()->create(['name' => 'POP C']);
+    $page = sections()->assertSee($label)->assertDontSeeHtml('type="radio"')
+        ->assertSeeHtmlInOrder(['<option value="'.Section::ispgrid()->id.'" selected>Main', '<option value="'.$other->id.'" >POP B', 'POP C', 'Main', 'ISPGrid</', 'POP B', 'POP C']);
+
+    $page->call('showRanges', $other->id)
+        ->assertSeeHtmlInOrder(['Main', '<option value="'.$other->id.'" selected>POP B', 'POP C', 'Main', 'POP B', 'ISPGrid</', 'POP C']);
+
+    expect(substr_count($page->html(), '<select'))->toBe(1)->and(substr_count($page->html(), 'ISPGrid</'))->toBe(1);
+});
+
 it('moves ISPGrid\'s ranges to another section', function () {
     $main = Section::ispgrid();
     $other = Section::query()->create(['name' => 'POP B']);

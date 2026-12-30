@@ -55,6 +55,8 @@
         <x-ui.alert>{{ __('Update ISPGrid to see its IP ranges and customers\' static IPs here.') }}</x-ui.alert>
     @endif
 
+    @include('ipam::parts.overlaps', ['overlaps' => $this->overlaps, 'mayEdit' => $this->mayEdit, 'link' => true])
+
     @if ($this->node->range !== null)
         <x-ui.alert>{{ __('Customers get these addresses from ISPGrid. To use one for something else, take it out on Network, IP ranges first.') }}</x-ui.alert>
     @endif

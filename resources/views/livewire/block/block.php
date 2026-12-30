@@ -10,6 +10,7 @@ use Ispgrid\Ipam\IspgridRanges;
 use Ispgrid\Ipam\Models\Block;
 use Ispgrid\Ipam\Models\Nat;
 use Ispgrid\Ipam\Models\Section;
+use Ispgrid\Ipam\Overlap;
 use Ispgrid\Ipam\Tree\AddressList;
 use Ispgrid\Ipam\Tree\BlockTree;
 use Ispgrid\Ipam\Tree\Node;
@@ -191,6 +192,19 @@ new class extends Component
     public function ispgridIsTooOld(): bool
     {
         return $this->section->is_ispgrid && ! app(IspgridRanges::class)->available();
+    }
+
+    /**
+     * Those of this range, or of the ranges among this block's addresses when it is in another section.
+     *
+     * @return list<Overlap>
+     */
+    #[Computed]
+    public function overlaps(): array
+    {
+        return array_values(array_filter(Overlap::all(), fn (Overlap $one): bool => $this->node->range !== null
+            ? $one->range->id === $this->node->range->id
+            : $one->section->id === $this->sectionId && $one->span->touches($this->node->span)));
     }
 
     #[Computed]

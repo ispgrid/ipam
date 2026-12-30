@@ -50,7 +50,8 @@ for it.
   protocol are refused. It does not change your router, and it does not log which customer used which port.
 - **VLANs** by number and place, with the blocks on them.
 - **Sections,** as in phpIPAM: the same private block can be in two sections, never twice in one. One section also shows
-  ISPGrid's IP ranges.
+  ISPGrid's IP ranges, and you choose which. IPAM warns you when addresses of such a range are written down in another
+  section.
 - **History:** who changed what, on each block, address and NAT entry and in ISPGrid's Activity log.
 - English, Hindi, Bengali, Portuguese (Brazil), Indonesian, Urdu and Arabic.
 
