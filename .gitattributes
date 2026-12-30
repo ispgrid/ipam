@@ -10,4 +10,6 @@ CHANGELOG.md export-ignore
 README.md export-ignore
 .github/workflows/browser-tests.yml export-ignore
 /.github export-ignore
+/art export-ignore
 CONTRIBUTING.md export-ignore
+*.png binary
