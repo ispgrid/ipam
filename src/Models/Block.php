@@ -66,6 +66,38 @@ class Block extends Model
     }
 
     /**
+     * The smallest recorded block around this one.
+     */
+    public function above(): ?self
+    {
+        return self::query()
+            ->where('section_id', $this->section_id)
+            ->where('family', $this->family)
+            ->where('first', '<=', $this->first->bytes)
+            ->where('last', '>=', $this->last->bytes)
+            ->where('prefix', '<', $this->prefix)
+            ->orderByDesc('prefix')
+            ->first();
+    }
+
+    /**
+     * Its fields for the history, named as the form names them.
+     *
+     * @return array<string, ?string>
+     */
+    public function details(): array
+    {
+        return [
+            'Name' => $this->name,
+            'VLAN' => $this->vlan()->first()?->label(),
+            'Router or device' => $this->device,
+            'Every address can be used' => $this->every_address ? 'Yes' : null,
+            'Used as a whole' => $this->whole ? 'Yes' : null,
+            'Note' => $this->note,
+        ];
+    }
+
+    /**
      * @return BelongsTo<Section, $this>
      */
     public function section(): BelongsTo

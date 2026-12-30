@@ -21,7 +21,7 @@ final readonly class BlockTree
      * @param  list<Node>  $roots
      * @param  AddressSet  $used  recorded here, given to a customer, or the gateway of a range
      */
-    private function __construct(private array $roots, private AddressSet $used) {}
+    private function __construct(public array $roots, private AddressSet $used) {}
 
     public static function for(Section $section): self
     {

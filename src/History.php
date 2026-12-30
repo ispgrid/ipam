@@ -8,6 +8,7 @@ use App\Support\ActivityFormatter;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Support\Collection;
 use InvalidArgumentException;
+use Ispgrid\Ipam\Models\Section;
 use Spatie\Activitylog\Models\Activity;
 
 /**
@@ -58,6 +59,8 @@ final class History
             fn (mixed $value): bool => (string) $value !== '',
         );
 
+        $name .= self::sectionSuffix($event, $about['section'] ?? null);
+
         activity(self::LOG)
             ->event("ipam-{$event}")
             ->withChanges(['old' => $only($old), 'attributes' => [self::kind($event) => $name] + $only($new)])
@@ -103,6 +106,20 @@ final class History
     }
 
     /**
+     * The same block may be in two sections, so with more than one section the name says which: "10.0.0.0/24 (POP B)".
+     */
+    private static function sectionSuffix(string $event, ?int $section): string
+    {
+        if ($section === null || str_starts_with($event, 'section-')) {
+            return '';
+        }
+
+        $names = Section::query()->pluck('name', 'id');
+
+        return $names->count() > 1 && $names->has($section) ? " ({$names[$section]})" : '';
+    }
+
+    /**
      * @return list<array{field: string, old: ?string, new: ?string}>
      */
     private static function changes(Activity $entry): array
@@ -113,9 +130,21 @@ final class History
 
         return array_map(fn (string $field): array => [
             'field' => __($field),
-            'old' => isset($old[$field]) ? (string) $old[$field] : null,
-            'new' => isset($new[$field]) ? (string) $new[$field] : null,
+            'old' => self::value($old[$field] ?? null),
+            'new' => self::value($new[$field] ?? null),
         ], array_keys($old + $new));
+    }
+
+    /**
+     * A ticked box is kept as "Yes".
+     */
+    private static function value(mixed $value): ?string
+    {
+        return match ($value) {
+            null => null,
+            'Yes' => __('Yes'),
+            default => (string) $value,
+        };
     }
 
     /**

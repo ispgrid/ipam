@@ -39,6 +39,7 @@ class IpamServiceProvider extends ServiceProvider
         $this->loadMigrationsFrom(__DIR__.'/../database/migrations');
         $this->loadJsonTranslationsFrom(__DIR__.'/../lang');
         $this->loadRoutesFrom(__DIR__.'/../routes/web.php');
+        $this->loadViewsFrom(__DIR__.'/../resources/views', 'ipam');
         Livewire::addNamespace('ipam', viewPath: __DIR__.'/../resources/views/livewire');
 
         Abilities::register($this->app->make(Permissions::class));

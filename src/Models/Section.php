@@ -3,6 +3,7 @@
 namespace Ispgrid\Ipam\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * A separate world of addresses: the same private block may be in two sections, never twice in one. One section also
@@ -24,6 +25,30 @@ class Section extends Model
     public static function ispgrid(): self
     {
         return self::query()->where('is_ispgrid', true)->sole();
+    }
+
+    /**
+     * @return HasMany<Block, $this>
+     */
+    public function blocks(): HasMany
+    {
+        return $this->hasMany(Block::class);
+    }
+
+    /**
+     * @return HasMany<Address, $this>
+     */
+    public function addresses(): HasMany
+    {
+        return $this->hasMany(Address::class);
+    }
+
+    /**
+     * @return HasMany<Nat, $this>
+     */
+    public function nats(): HasMany
+    {
+        return $this->hasMany(Nat::class);
     }
 
     public function getIsIspgridAttribute(mixed $value): bool

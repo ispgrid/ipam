@@ -1,0 +1,24 @@
+{{-- Layout only, for what ISPGrid's built CSS has no classes for: the lines of the lists, as columns on a computer and
+     stacked on a phone. Colors and text come from ISPGrid's classes. --}}
+<style>
+    .ipam-row { display: grid; gap: .25rem 1rem; align-items: center; padding: .625rem 1rem; }
+    .ipam-row > * { min-width: 0; overflow-wrap: anywhere; }
+    .ipam-in { padding-inline-start: calc(var(--depth, 0) * 1.375rem); }
+    .ipam-tree > .ipam-row { grid-template-columns: minmax(0, 1.75fr) minmax(0, 1.4fr) 5.5rem minmax(0, 1.3fr); }
+    .ipam-tree > .ipam-free > :nth-child(2) { grid-column: 2 / 4; }
+    .ipam-split > .ipam-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); }
+
+    @media (max-width: 47.99rem) {
+        .ipam-row[data-head] { display: none; }
+        .ipam-row[data-head] + .ipam-row { border-top-width: 0; }
+        .ipam-in { padding-inline-start: calc(min(var(--depth, 0), 5) * .875rem); }
+        .ipam-tree > .ipam-row { grid-template-columns: minmax(0, 1fr) auto; padding-inline-start: calc(1rem + min(var(--depth, 0), 5) * .875rem); }
+        .ipam-tree > .ipam-row > .ipam-in { padding-inline-start: 0; }
+        .ipam-tree > .ipam-row > :nth-child(2) { grid-area: 2 / 1 / 3 / 3; }
+        .ipam-tree > .ipam-row > :nth-child(3) { grid-area: 1 / 2; }
+        .ipam-tree > .ipam-row > :nth-child(4) { grid-area: 3 / 1 / 4 / 3; }
+        .ipam-tree > .ipam-free > :nth-child(3) { grid-area: 3 / 1 / 4 / 3; }
+        .ipam-tree > .ipam-row > :empty { display: none; }
+        .ipam-split > .ipam-row { grid-template-columns: minmax(0, 1fr); }
+    }
+</style>

@@ -3,6 +3,7 @@
 use App\Models\User;
 use App\Support\ActivityFormatter;
 use Ispgrid\Ipam\History;
+use Ispgrid\Ipam\Models\Section;
 use Spatie\Activitylog\Models\Activity;
 
 it('writes what changed, by whom, with the old and new values', function () {
@@ -92,3 +93,12 @@ it('gives each event a label in the activity log', function () {
 it('refuses an event it has no label for', function () {
     History::record('block-painted', '192.0.2.0/24', [], ['Name' => 'x'], ['section' => 1]);
 })->throws(InvalidArgumentException::class);
+
+it('names the section when there is more than one', function () {
+    $section = Section::ispgrid();
+    History::record('block-added', '10.0.0.0/24', [], ['Name' => 'Servers'], ['section' => $section->id, 'block' => '10.0.0.0/24']);
+    Section::query()->create(['name' => 'POP B']);
+    History::record('block-changed', '10.0.0.0/24', ['Name' => 'Servers'], ['Name' => 'Old servers'], ['section' => $section->id, 'block' => '10.0.0.0/24']);
+
+    expect(History::for(['section' => $section->id])->pluck('item')->all())->toBe(['10.0.0.0/24 (Main)', '10.0.0.0/24']);
+});

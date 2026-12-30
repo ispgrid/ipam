@@ -26,6 +26,14 @@ class Vlan extends Model
     }
 
     /**
+     * As staff know it: "200, POP A".
+     */
+    public function label(): string
+    {
+        return $this->place === '' ? (string) $this->number : "{$this->number}, {$this->place}";
+    }
+
+    /**
      * @return HasMany<Block, $this>
      */
     public function blocks(): HasMany
