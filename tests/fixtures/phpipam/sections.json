@@ -1,0 +1,23 @@
+{
+  "code": 200,
+  "success": true,
+  "data": [
+    {
+      "id": "1",
+      "name": "Main",
+      "description": "Everything",
+      "masterSection": "0",
+      "strictMode": "1",
+      "showVLAN": "1"
+    },
+    {
+      "id": "2",
+      "name": "POP B",
+      "description": null,
+      "masterSection": "0",
+      "strictMode": "1",
+      "showVLAN": "1"
+    }
+  ],
+  "time": 0.01
+}

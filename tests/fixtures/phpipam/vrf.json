@@ -1,0 +1,13 @@
+{
+  "code": 200,
+  "success": true,
+  "data": [
+    {
+      "vrfId": "1",
+      "name": "mgmt",
+      "rd": "64500:1",
+      "description": null
+    }
+  ],
+  "time": 0.01
+}

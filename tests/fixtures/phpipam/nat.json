@@ -1,0 +1,59 @@
+{
+  "code": 200,
+  "success": true,
+  "data": [
+    {
+      "id": "1",
+      "name": "CGNAT, POP A",
+      "type": "source",
+      "src": "{\"subnets\": [\"4\"]}",
+      "dst": "{\"ipaddresses\": [\"11\"]}",
+      "src_port": null,
+      "dst_port": null,
+      "device": "1",
+      "description": "Since 2025",
+      "policy": "No",
+      "policy_dst": null
+    },
+    {
+      "id": "2",
+      "name": "dns-1",
+      "type": "static",
+      "src": "{\"ipaddresses\": [\"9\"]}",
+      "dst": "{\"ipaddresses\": [\"2\"]}",
+      "src_port": null,
+      "dst_port": null,
+      "device": null,
+      "description": null,
+      "policy": "No",
+      "policy_dst": null
+    },
+    {
+      "id": "3",
+      "name": "Camera server",
+      "type": "destination",
+      "src": "{\"ipaddresses\": [\"3\"]}",
+      "dst": "{\"ipaddresses\": [\"9\"]}",
+      "src_port": "8443",
+      "dst_port": "443",
+      "device": null,
+      "description": null,
+      "policy": "No",
+      "policy_dst": null
+    },
+    {
+      "id": "4",
+      "name": "old mail",
+      "type": "static",
+      "src": "{\"ipaddresses\": [\"9\"]}",
+      "dst": "{\"ipaddresses\": [\"777\"]}",
+      "src_port": null,
+      "dst_port": null,
+      "device": null,
+      "description": null,
+      "policy": "No",
+      "policy_dst": null
+    }
+  ],
+  "time": 0.01
+}

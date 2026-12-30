@@ -1,0 +1,27 @@
+{
+  "code": 200,
+  "success": true,
+  "data": [
+    {
+      "id": "1",
+      "type": "Offline"
+    },
+    {
+      "id": "2",
+      "type": "Used"
+    },
+    {
+      "id": "3",
+      "type": "Reserved"
+    },
+    {
+      "id": "4",
+      "type": "DHCP"
+    },
+    {
+      "id": "5",
+      "type": "Lab"
+    }
+  ],
+  "time": 0.01
+}

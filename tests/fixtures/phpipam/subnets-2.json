@@ -1,0 +1,39 @@
+{
+  "code": 200,
+  "success": true,
+  "data": [
+    {
+      "id": "9",
+      "subnet": "10.10.0.0",
+      "mask": "24",
+      "sectionId": "2",
+      "description": "Workshop",
+      "linked_subnet": null,
+      "firewallAddressObject": null,
+      "vrfId": null,
+      "masterSubnetId": "0",
+      "allowRequests": "0",
+      "vlanId": null,
+      "showName": "0",
+      "device": "0",
+      "pingSubnet": "0",
+      "discoverSubnet": "0",
+      "resolveDNS": "0",
+      "DNSrecursive": "0",
+      "DNSrecords": "0",
+      "nameserverId": "0",
+      "scanAgent": null,
+      "customer_id": null,
+      "isFolder": "0",
+      "isFull": "0",
+      "isPool": "0",
+      "tag": "2",
+      "threshold": "0",
+      "location": null,
+      "editDate": null,
+      "lastScan": null,
+      "lastDiscovery": null
+    }
+  ],
+  "time": 0.01
+}

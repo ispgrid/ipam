@@ -8,7 +8,10 @@
                 <x-ui.heading level="1" size="xl">{{ __('Sections') }}</x-ui.heading>
                 <x-ui.text muted class="mt-1">{{ __('Each section is a separate world, so two POPs can both use 10.0.0.0/24.') }}</x-ui.text>
             </div>
-            <x-ui.button icon="plus" wire:click="create">{{ __('Add section') }}</x-ui.button>
+            <div class="flex flex-wrap gap-2">
+                <x-ui.button variant="secondary" href="{{ route('ipam.import') }}" wire:navigate>{{ __('Bring data over from phpIPAM') }}</x-ui.button>
+                <x-ui.button icon="plus" wire:click="create">{{ __('Add section') }}</x-ui.button>
+            </div>
         </div>
     </div>
 

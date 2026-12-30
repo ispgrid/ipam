@@ -10,6 +10,10 @@
     .ipam-vlans > .ipam-row { grid-template-columns: 4rem minmax(0, 1fr) minmax(0, 1.3fr) minmax(0, 2fr); }
     .ipam-nats > .ipam-row { grid-template-columns: 8.5rem minmax(0, 1.3fr) minmax(0, 1.6fr) minmax(0, 1.2fr); }
     .ipam-label { display: none; }
+    .ipam-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .375rem; }
+    .ipam-steps > li { border-top-width: 3px; padding-top: .375rem; }
+    .ipam-scroll { max-height: 26rem; }
+    .ipam-counts { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: .75rem; }
     .ipam-found > .ipam-row { grid-template-columns: 5.5rem minmax(0, 1.2fr) minmax(0, 1.8fr); }
     .ipam-split > .ipam-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); }
 

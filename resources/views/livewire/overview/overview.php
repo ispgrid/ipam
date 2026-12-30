@@ -4,6 +4,7 @@ use App\Livewire\Concerns\AuthorizesEveryRequest;
 use Illuminate\Database\Eloquent\Collection;
 use Ispgrid\Ipam\Abilities;
 use Ispgrid\Ipam\IspgridRanges;
+use Ispgrid\Ipam\Models\Block;
 use Ispgrid\Ipam\Models\Section;
 use Ispgrid\Ipam\Search;
 use Ispgrid\Ipam\Tree\BlockTree;
@@ -130,5 +131,14 @@ new #[Title('IPAM')] class extends Component
     public function mayEdit(): bool
     {
         return auth()->user()?->can(Abilities::EDIT) ?? false;
+    }
+
+    /**
+     * Nothing was written down here yet, and this member of staff may bring it over from phpIPAM.
+     */
+    #[Computed]
+    public function isNew(): bool
+    {
+        return $this->mayEdit && Block::query()->doesntExist();
     }
 };

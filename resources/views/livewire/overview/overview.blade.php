@@ -87,6 +87,13 @@
                 @include('ipam::parts.tree', ['rows' => $this->rows, 'sectionId' => $this->current->id, 'mayEdit' => $this->mayEdit])
             @endif
 
+            @if ($this->isNew)
+                <x-ui.text muted>
+                    {{ __('Coming from phpIPAM?') }}
+                    <x-ui.link href="{{ route('ipam.import') }}" wire:navigate>{{ __('Bring its data over') }}</x-ui.link>
+                </x-ui.text>
+            @endif
+
             @if ($this->mayEdit)
                 <livewire:ipam::block-form />
             @endif

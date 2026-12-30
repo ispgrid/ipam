@@ -1,0 +1,21 @@
+{
+  "code": 200,
+  "success": true,
+  "data": [
+    {
+      "id": "1",
+      "hostname": "core-1",
+      "ip": "203.0.113.65",
+      "type": "1",
+      "description": null
+    },
+    {
+      "id": "2",
+      "hostname": "olt-1",
+      "ip": null,
+      "type": "2",
+      "description": null
+    }
+  ],
+  "time": 0.01
+}

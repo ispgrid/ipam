@@ -35,7 +35,8 @@ final class History
      */
     private const FIELDS = [
         'Name', 'Kind', 'Number', 'Place', 'Status', 'VLAN', 'Router or device', 'Device', 'Private side', 'Public side',
-        'Protocol', 'Public port', 'Private port', 'Router', 'Every address can be used', 'Used as a whole', "ISPGrid's ranges",
+        'Protocol', 'Public port', 'Private port', 'Router', 'Every address can be used', 'Used as a whole', "ISPGrid's ranges", 'Sections', 'VLANs', 'Blocks', 'Addresses',
+        'NAT entries',
     ];
 
     /**
@@ -45,7 +46,7 @@ final class History
      * @param  string  $name  what it is about, as staff know it: 192.0.2.0/24
      * @param  array<string, scalar|null>  $old  field => value before, empty for something new
      * @param  array<string, scalar|null>  $new  field => value now, empty for something deleted
-     * @param  array{section?: int, block?: string, address?: string, nat?: int}  $about  where the entry is shown, see for()
+     * @param  array{section?: int, block?: string, address?: string, nat?: int, imported?: bool}  $about  where the entry is shown, see for()
      */
     public static function record(string $event, string $name, array $old, array $new, array $about): void
     {
@@ -77,9 +78,10 @@ final class History
     }
 
     /**
-     * The entries about a block (also those of the addresses in it), one address or one NAT entry, newest first.
+     * The entries about a block (also those of the addresses in it), one address, one NAT entry or the imports, newest
+     * first.
      *
-     * @param  array{section: int, block?: string, address?: string, nat?: int}  $about
+     * @param  array{section?: int, block?: string, address?: string, nat?: int, imported?: bool}  $about
      * @return Collection<int, array{when: string, who: string, what: string, item: string, details: string, changes: list<array{field: string, old: ?string, new: ?string}>}>
      */
     public static function for(array $about, int $limit = 20): Collection
