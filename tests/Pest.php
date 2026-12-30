@@ -1,11 +1,17 @@
 <?php
 
+use App\Models\Account;
+use App\Models\Ip;
+use App\Models\IpRange;
 use App\Models\Role;
 use App\Models\User;
 use App\Support\Permissions;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Ispgrid\Ipam\Models\Address as AddressRecord;
+use Ispgrid\Ipam\Models\AddressState;
+use Ispgrid\Ipam\Models\Block as BlockRecord;
 use Ispgrid\Ipam\Models\Section;
 use Ispgrid\Ipam\Net\Address;
 use Ispgrid\Ipam\Net\Block;
@@ -53,4 +59,47 @@ function block(string $text): Block
 function span(string $text): Span
 {
     return Span::parse($text) ?? throw new InvalidArgumentException("Not a span: {$text}");
+}
+
+/**
+ * @param  array<string, mixed>  $details
+ */
+function addBlock(string $network, array $details = [], ?Section $section = null): BlockRecord
+{
+    return BlockRecord::add($section ?? Section::ispgrid(), block($network), $details + ['name' => $network]);
+}
+
+/**
+ * @param  array<string, mixed>  $details
+ */
+function addAddress(string $address, array $details = [], ?Section $section = null): AddressRecord
+{
+    return AddressRecord::add($section ?? Section::ispgrid(), address($address), $details + ['state' => AddressState::Used]);
+}
+
+/**
+ * An IP range in ISPGrid with its inventory, as its page Network, IP ranges makes it: IPoE with a gateway, PPPoE
+ * without.
+ */
+function ispgridRange(string $network, ?string $gateway = null, string $name = 'Static customers', bool $leaveOutEdges = false): IpRange
+{
+    $factory = $gateway === null ? IpRange::factory()->pppoe() : IpRange::factory();
+    $range = $factory->create(['name' => $name, 'network' => $network, 'gateway' => $gateway, 'leave_out_edges' => $leaveOutEdges])->refresh();
+
+    Ip::query()->insert(array_map(
+        fn (string $address): array => ['ip_range_id' => $range->id, 'address' => $address],
+        array_values(array_diff($range->usableAddresses(), [(string) $gateway])),
+    ));
+
+    return $range;
+}
+
+function giveToCustomer(string $address, string $username = 'asha'): Account
+{
+    return Account::factory()->create(['username' => $username, 'ip_id' => Ip::query()->where('address', $address)->sole()->id]);
+}
+
+function takeOutInIspgrid(string $address): void
+{
+    Ip::query()->where('address', $address)->sole()->delete();
 }

@@ -3,9 +3,11 @@
 namespace Ispgrid\Ipam;
 
 use App\Models\User;
+use App\Support\Addons\IpInventory;
 use App\Support\Navigation\Navigation;
 use App\Support\Navigation\NavItem;
 use App\Support\Permissions;
+use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\ServiceProvider;
 use Livewire\Livewire;
 
@@ -25,6 +27,11 @@ class IpamServiceProvider extends ServiceProvider
         $default = $this->app->environment('testing') ? 'ispgrid_ipam_test' : 'ispgrid_ipam';
 
         config(['database.connections.ipam' => array_merge($base, ['database' => $default], $own)]);
+
+        // ISPGrid tells its IP ranges and static IPs since 0.1.40.
+        $this->app->bind(IspgridRanges::class, fn (Application $app): IspgridRanges => new IspgridRanges(
+            class_exists(IpInventory::class) ? $app->make(IpInventory::class) : null,
+        ));
     }
 
     public function boot(): void

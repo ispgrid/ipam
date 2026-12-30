@@ -36,6 +36,7 @@ Do not commit the changed `composer.json` and `composer.lock` in the ISPGrid che
 |---|---|
 | `src/` | The provider, which registers everything with ISPGrid, the permission names and the history |
 | `src/Net/` | IPv4 and IPv6 arithmetic: addresses, blocks and first-to-last ranges |
+| `src/Tree/` | Which block is inside which, how full each is and what is free |
 | `src/Models/` | The records in the add-on's own database, `ispgrid_ipam` |
 | `config/` | Where that database is, when it is not on ISPGrid's own server |
 | `database/migrations/` | That database with its tables, and the permission rows |
