@@ -97,6 +97,13 @@ final class Mapper
     private array $homes;
 
     /**
+     * The numbers of the addresses that NAT entries point to. The others are not kept.
+     *
+     * @var array<int, true>
+     */
+    private array $inNat;
+
+    /**
      * What a NAT entry of phpIPAM can point to, by its two words for them and the number.
      *
      * @var array{subnets: array<int, array{section: string, span: Span}>, ipaddresses: array<int, array{section: string, span: Span}>}
@@ -132,6 +139,10 @@ final class Mapper
         array_walk($read['blocks'], $this->block(...));
         $states = array_replace(self::STATES, $this->byId($read['states'], 'type'));
 
+        foreach ($read['nats'] as $row) {
+            $this->inNat += array_fill_keys([...$this->pointsTo($row, 'src', 'ipaddresses'), ...$this->pointsTo($row, 'dst', 'ipaddresses')], true);
+        }
+
         foreach ($read['addresses'] as $row) {
             $this->address($row, $states);
         }
@@ -146,7 +157,7 @@ final class Mapper
         $this->add = ['sections' => [], 'vlans' => [], 'blocks' => [], 'addresses' => [], 'nats' => []];
         $this->present = array_map(fn (): int => 0, $this->add);
         $this->ends = ['subnets' => [], 'ipaddresses' => []];
-        $this->look = $this->seen = $this->sections = $this->names = $this->vlans = $this->homes = $this->forwards = [];
+        $this->look = $this->seen = $this->sections = $this->names = $this->vlans = $this->homes = $this->inNat = $this->forwards = [];
         $this->here = array_map(fn (): array => [], $this->add);
 
         foreach (Section::query()->get() as $section) {
@@ -164,7 +175,7 @@ final class Mapper
             $this->here['blocks']["{$keys[$block->section_id]} {$block->network()}"] = true;
         }
 
-        foreach (AddressRecord::query()->toBase()->get(['section_id', 'address']) as $row) {
+        foreach (AddressRecord::query()->toBase()->select(['section_id', 'address'])->cursor() as $row) {
             $this->here['addresses']["{$keys[$row->section_id]} ".bin2hex($row->address)] = true;
         }
 
@@ -313,7 +324,10 @@ final class Mapper
             return;
         }
 
-        $this->ends['ipaddresses'][(int) $row['id']] = ['section' => $section, 'span' => Span::between($address, $address)];
+        if (isset($this->inNat[(int) $row['id']])) {
+            $this->ends['ipaddresses'][(int) $row['id']] = ['section' => $section, 'span' => Span::between($address, $address)];
+        }
+
         $state = (int) ($row['tag'] ?? $row['state'] ?? 2);
         [$hostname, $rest] = $this->fitted($this->text($row, 'hostname'), 255);
         $labelled = ['MAC' => $this->text($row, 'mac'), 'Owner' => $this->text($row, 'owner'), 'Port' => $this->text($row, 'port')];
@@ -428,20 +442,33 @@ final class Mapper
      */
     private function end(array $row, string $side): ?array
     {
-        $given = is_string($row[$side] ?? null) ? json_decode($row[$side], true) : ($row[$side] ?? null);
         $end = [];
 
         foreach ($this->ends as $kind => $known) {
-            foreach (is_array($given) ? (array) ($given[$kind] ?? []) : [] as $id) {
-                if (! isset($known[(int) $id])) {
+            foreach ($this->pointsTo($row, $side, $kind) as $id) {
+                if (! isset($known[$id])) {
                     return null;
                 }
 
-                $end[] = $known[(int) $id];
+                $end[] = $known[$id];
             }
         }
 
         return $end;
+    }
+
+    /**
+     * The numbers that one side of a NAT entry names.
+     *
+     * @param  Row  $row
+     * @param  'subnets'|'ipaddresses'  $kind
+     * @return list<int>
+     */
+    private function pointsTo(array $row, string $side, string $kind): array
+    {
+        $given = is_string($row[$side] ?? null) ? json_decode($row[$side], true) : ($row[$side] ?? null);
+
+        return array_map(intval(...), array_values(is_array($given) ? (array) ($given[$kind] ?? []) : []));
     }
 
     /**
@@ -615,11 +642,13 @@ final class Mapper
     }
 
     /**
-     * Names are the same here when only their capitals differ, as in the database.
+     * Names are the same here when only their capitals or accents differ, as in the database: "Büro" is "BURO".
      */
     public static function key(string $name): string
     {
-        return mb_strtolower(trim($name));
+        static $keys = [];
+
+        return $keys[$name] ??= mb_strtolower(trim((string) preg_replace_callback('/\p{Latin}+/u', fn (array $word): string => Str::ascii($word[0]), $name)));
     }
 
     public static function vlanKey(int $number, string $place): string

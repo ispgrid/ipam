@@ -3,7 +3,7 @@
 namespace Ispgrid\Ipam\Import;
 
 /**
- * What the import will do, before anything is saved. Plain arrays, so it can wait in the cache while staff look at it.
+ * What the import will do, before anything is saved. It waits in the cache while staff look at it.
  *
  * @phpstan-type VlanRow array{number: int, place: string, name: string, note: ?string}
  * @phpstan-type BlockRow array{section: string, network: string, name: string, vlan: ?array{number: int, place: string}, device: string, everyAddress: bool, whole: bool, note: ?string}
@@ -21,19 +21,19 @@ final readonly class ImportPlan
     public function __construct(public array $add, public array $present, public array $look) {}
 
     /**
-     * @param  array{add: Add, present: array<string, int>, look: list<array{what: string, why: string}>}  $plan
+     * As short text: ISPGrid's cache is a table that takes only text, and at most 16 MB in one place.
      */
-    public static function fromArray(array $plan): self
+    public function pack(): string
     {
-        return new self($plan['add'], $plan['present'], $plan['look']);
+        return base64_encode((string) gzcompress(json_encode([$this->add, $this->present, $this->look], JSON_THROW_ON_ERROR)));
     }
 
     /**
-     * @return array{add: Add, present: array<string, int>, look: list<array{what: string, why: string}>}
+     * Null when it is not a packed plan, as when the cache no longer has it.
      */
-    public function toArray(): array
+    public static function unpack(mixed $packed): ?self
     {
-        return ['add' => $this->add, 'present' => $this->present, 'look' => $this->look];
+        return is_string($packed) ? new self(...json_decode((string) gzuncompress((string) base64_decode($packed, true)), true, flags: JSON_THROW_ON_ERROR)) : null;
     }
 
     public function addsNothing(): bool

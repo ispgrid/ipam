@@ -18,6 +18,7 @@ it('reads sections, blocks, addresses, VLANs, places, devices and NAT', function
     fakePhpIpam();
 
     $read = phpIpam()->read();
+    $read['addresses'] = [...$read['addresses']];
 
     expect(array_map(count(...), $read))->toBe([
         'sections' => 2, 'blocks' => 9, 'addresses' => 12, 'vlans' => 3, 'places' => 2, 'vrfs' => 1, 'devices' => 2, 'states' => 5, 'nats' => 4, 'missing' => 0,
@@ -54,7 +55,7 @@ it('follows no redirect, waits a limited time and trusts an own certificate only
 
     phpIpam(selfSigned: $selfSigned)->read();
 
-    expect($seen['allow_redirects'])->toBeFalse()->and($seen['connect_timeout'])->toBe(10)->and($seen['timeout'])->toBe(30)->and($seen['verify'])->toBe(! $selfSigned);
+    expect($seen['allow_redirects'])->toBeFalse()->and($seen['connect_timeout'])->toBe(10)->and($seen['timeout'])->toBe(120)->and($seen['verify'])->toBe(! $selfSigned);
 })->with([true, false]);
 
 it('treats phpIPAM\'s "nothing found" as an empty list', function () {
@@ -70,8 +71,48 @@ it('says which parts an older phpIPAM does not give', function () {
 
     $read = phpIpam()->read();
 
-    expect($read['missing'])->toBe(['NAT'])->and($read['addresses'])->toHaveCount(1);
+    expect($read['missing'])->toBe(['NAT'])->and([...$read['addresses']])->toHaveCount(1);
 });
+
+it('reads twenty thousand addresses without holding them all', function () {
+    $row = fn (int $id): string => (string) json_encode([
+        'id' => $id, 'subnetId' => 6, 'ip' => long2ip(ip2long('10.0.0.0') + $id), 'is_gateway' => 0, 'hostname' => "host-{$id}", 'description' => 'Customer router', 'mac' => null, 'owner' => null,
+        'tag' => 2, 'deviceId' => 1, 'location' => null, 'port' => null, 'note' => null, 'lastSeen' => '1970-01-01 00:00:01', 'excludePing' => 0, 'PTRignore' => 0, 'PTR' => 0, 'editDate' => null,
+    ]);
+    $body = '{"code":200,"success":true,"data":['.implode(',', array_map($row, range(1, 20_000))).'],"time":0.1}';
+    fakePhpIpam(['addresses/all' => fn () => Http::response($body)]);
+    $before = memory_get_usage();
+    memory_reset_peak_usage();
+    $last = [];
+    $count = 0;
+
+    foreach (phpIpam()->read()['addresses'] as $last) {
+        $count++;
+    }
+
+    expect($count)->toBe(20_000)->and($last['hostname'])->toBe('host-20000')
+        ->and(memory_get_peak_usage() - $before)->toBeLessThan(5 * strlen($body));
+});
+
+it('reads any text in a list as it stands', function (string $data, array $rows) {
+    fakePhpIpam(['addresses/all' => fn () => Http::response('{"code":200,"success":true,"data":'.$data.',"time":0.1}')]);
+
+    expect([...phpIpam()->read()['addresses']])->toBe($rows);
+})->with([
+    'brackets and quotes in a note' => ['[{"id":1,"note":"a \\" }] , {\\"data\\":[ \\\\"},{"id":2,"note":"b"}]', [['id' => 1, 'note' => 'a " }] , {"data":[ \\'], ['id' => 2, 'note' => 'b']]],
+    'own fields as an object' => ['[ {"id": 1, "custom_fields": {"Rack": "R&amp;D", "More": []}} ,'."\n".' {"id": 2} ]', [['id' => 1, 'custom_fields' => ['Rack' => 'R&D', 'More' => []]], ['id' => 2]]],
+    'one row without a list' => ['{"id":1,"note":"b"}', [['id' => 1, 'note' => 'b']]],
+    'nothing' => ['[]', []],
+]);
+
+it('refuses a list that it cannot read to its end', function (string $answer, string $message) {
+    fakePhpIpam(['addresses/all' => fn () => Http::response($answer)]);
+
+    expect(fn () => [...phpIpam()->read()['addresses']])->toThrow(PhpIpamError::class, $message);
+})->with([
+    'cut off' => ['{"code":200,"success":true,"data":[{"id":1},{"id":2', 'This address gives a web page, not data.'],
+    'something else in it' => ['{"code":200,"success":true,"data":[{"id":1},7,{"id":2}],"time":0.1}', 'phpIPAM gave a list that cannot be read. Nothing was saved.'],
+]);
 
 it('says what is wrong', function (string $url, ?Closure $answer, string $message) {
     fakePhpIpam($answer === null ? [] : ['sections' => $answer]);

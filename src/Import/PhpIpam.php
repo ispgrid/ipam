@@ -2,6 +2,7 @@
 
 namespace Ispgrid\Ipam\Import;
 
+use Generator;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
@@ -12,7 +13,7 @@ use SensitiveParameterValue;
  * Reads everything the import needs from phpIPAM's API, with an app code. It only ever asks: phpIPAM is not changed.
  *
  * @phpstan-type Rows list<array<string, mixed>>
- * @phpstan-type Read array{sections: Rows, blocks: Rows, addresses: Rows, vlans: Rows, places: Rows, vrfs: Rows, devices: Rows, states: Rows, nats: Rows, missing: list<string>}
+ * @phpstan-type Read array{sections: Rows, blocks: Rows, addresses: iterable<array<string, mixed>>, vlans: Rows, places: Rows, vrfs: Rows, devices: Rows, states: Rows, nats: Rows, missing: list<string>}
  */
 final readonly class PhpIpam
 {
@@ -20,6 +21,11 @@ final readonly class PhpIpam
      * The pages of phpIPAM that staff may have open when they copy its address.
      */
     private const PAGES = '~/(?:index\.php|api|login|dashboard|administration|subnets)(?:/.*)?$~i';
+
+    /**
+     * One row in a list of rows, as it is written: { ... }, also with other brackets or text in it.
+     */
+    private const ROW = '/\G[\s,\[]*+(\{(?:[^{}"]++|"(?:[^"\\\\]++|\\\\.)*+"|(?1))*+\})/s';
 
     private SensitiveParameterValue $code;
 
@@ -29,6 +35,8 @@ final readonly class PhpIpam
     }
 
     /**
+     * The addresses can be read once, one after the other: there can be too many to hold them all.
+     *
      * @return Read
      *
      * @throws PhpIpamError
@@ -52,8 +60,8 @@ final readonly class PhpIpam
             'places' => $this->rows('l2domains/'),
             'vrfs' => $this->withId($this->rows('vrf/'), 'vrfId'),
             'devices' => $this->rows('devices/'),
-            'states' => $this->ask('addresses/tags/') ?? [],
-            'nats' => $nats ?? [],
+            'states' => [...$this->ask('addresses/tags/') ?? []],
+            'nats' => [...$nats ?? []],
             'missing' => $nats === null ? ['NAT'] : [],
         ];
     }
@@ -62,19 +70,15 @@ final readonly class PhpIpam
      * An older phpIPAM gives addresses only block by block.
      *
      * @param  Rows  $blocks
-     * @return Rows
+     * @return Generator<int, array<string, mixed>>
      */
-    private function addressesOf(array $blocks): array
+    private function addressesOf(array $blocks): Generator
     {
-        $addresses = [];
-
         foreach ($blocks as $block) {
             if ((int) ($block['isFolder'] ?? 0) === 0) {
-                array_push($addresses, ...$this->rows('subnets/'.(int) ($block['id'] ?? 0).'/addresses/'));
+                yield from $this->rows('subnets/'.(int) ($block['id'] ?? 0).'/addresses/');
             }
         }
-
-        return $addresses;
     }
 
     /**
@@ -91,17 +95,20 @@ final readonly class PhpIpam
      */
     private function rows(string $path): array
     {
-        return $this->ask($path) ?? throw $this->error(400, '');
+        return [...$this->ask($path) ?? throw $this->error(400, '')];
     }
 
     /**
      * The rows phpIPAM has there, none when it says "not found", or null when this phpIPAM does not know the question.
      *
-     * @return ?Rows
+     * @return ?Generator<int, array<string, mixed>>
      */
-    private function ask(string $path): ?array
+    private function ask(string $path): ?Generator
     {
-        $answer = $this->get($path)->json();
+        $body = $this->get($path)->body();
+        $data = preg_match('/"data"\s*:\s*(?=[\[{])/', $body, $found, PREG_OFFSET_CAPTURE) === 1 ? $found[0][1] + strlen($found[0][0]) : null;
+        // Without the data, which can be too large to read at once.
+        $answer = json_validate($body) ? json_decode($data === null ? $body : substr($body, 0, $data).'null}', true) : null;
 
         if (! is_array($answer) || ! is_numeric($answer['code'] ?? null)) {
             throw new PhpIpamError(__('This address gives a web page, not data. Write the address that opens phpIPAM.'));
@@ -111,20 +118,39 @@ final readonly class PhpIpam
         $message = is_string($answer['message'] ?? null) ? $answer['message'] : '';
 
         if ($code === 404 || ($code === 400 && ! str_contains($message, 'application id'))) {
-            return $code === 404 ? [] : null;
+            return $code === 404 ? $this->each('[]') : null;
         }
 
         if ($code !== 200) {
             throw $this->error($code, $message);
         }
 
-        $data = is_array($answer['data'] ?? null) ? $answer['data'] : [];
-        array_walk_recursive($data, function (mixed &$value): void {
-            // phpIPAM gives text as it stands in a web page: "R&amp;D".
-            $value = is_string($value) ? html_entity_decode($value, ENT_QUOTES | ENT_HTML5) : $value;
-        });
+        return $data === null ? $this->each('[]') : $this->each($body, $data);
+    }
 
-        return array_values(array_filter(array_is_list($data) ? $data : [$data], is_array(...)));
+    /**
+     * The rows of the list that starts here, or the one row.
+     *
+     * @return Generator<int, array<string, mixed>>
+     */
+    private function each(string $json, int $at = 0): Generator
+    {
+        $isList = $json[$at] === '[';
+
+        while (preg_match(self::ROW, $json, $found, 0, $at) === 1) {
+            $at += strlen($found[0]);
+            $row = json_decode($found[1], true);
+            array_walk_recursive($row, function (mixed &$value): void {
+                // phpIPAM gives text as it stands in a web page: "R&amp;D".
+                $value = is_string($value) ? html_entity_decode($value, ENT_QUOTES | ENT_HTML5) : $value;
+            });
+
+            yield $row;
+        }
+
+        if ($isList && preg_match('/\G[\s,\[]*+\]/', $json, $found, 0, $at) !== 1) {
+            throw new PhpIpamError(__('phpIPAM gave a list that cannot be read. Nothing was saved.'));
+        }
     }
 
     private function get(string $path): Response
@@ -137,7 +163,8 @@ final readonly class PhpIpam
                 ->withOptions(['verify' => ! $this->selfSigned])
                 ->withoutRedirecting()
                 ->connectTimeout(10)
-                ->timeout(30)
+                // A phpIPAM with many thousands of addresses needs a while.
+                ->timeout(120)
                 ->get($url);
         } catch (ConnectionException $failure) {
             $problem = preg_match('/cURL error (\d+)/', $failure->getMessage(), $found) === 1 ? (int) $found[1] : 0;

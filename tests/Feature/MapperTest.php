@@ -195,6 +195,22 @@ it('gives sections names that fit and differ', function () {
         ->and($plan->present['sections'])->toBe(1);
 });
 
+it('takes names that differ only by an accent for one name, as the database does', function (string $name, string $other) {
+    $counts = copyAll([
+        'sections' => [['id' => '1', 'name' => $name], ['id' => '2', 'name' => $other]], 'blocks' => [], 'addresses' => [], 'nats' => [],
+        'places' => [['id' => '1', 'name' => $name], ['id' => '2', 'name' => $other]],
+        'vlans' => [['id' => '1', 'number' => '100', 'domainId' => '1', 'name' => 'A'], ['id' => '2', 'number' => '100', 'domainId' => '2', 'name' => 'B']],
+    ]);
+
+    expect($counts)->toMatchArray(['sections' => 2, 'vlans' => 1])
+        ->and(Section::query()->orderBy('id')->pluck('name')->all())->toBe(['Main', $name, "{$other} 2"]);
+})->with([['Büro', 'Buro'], ['Straße', 'STRASSE'], ['São Paulo', 'Sao Paulo']]);
+
+it('keeps names in other scripts apart', function () {
+    expect(copyAll(['sections' => [['id' => '1', 'name' => 'दिल्ली'], ['id' => '2', 'name' => 'दिल्ला']], 'blocks' => [], 'addresses' => [], 'nats' => []])['sections'])->toBe(2)
+        ->and(Section::query()->orderBy('id')->pluck('name')->all())->toBe(['Main', 'दिल्ली', 'दिल्ला']);
+});
+
 it('cuts a note that is too long and says so', function () {
     $plan = planFor(['addresses' => [['id' => '1', 'subnetId' => '2', 'ip' => '203.0.113.9', 'note' => str_repeat('long ', 500)]], 'nats' => []]);
 
@@ -253,5 +269,5 @@ it('writes one line in the history', function () {
 it('survives the trip through the cache', function () {
     $plan = planFor();
 
-    expect(ImportPlan::fromArray(json_decode((string) json_encode($plan->toArray()), true)))->toEqual($plan);
+    expect(ImportPlan::unpack($plan->pack()))->toEqual($plan);
 });

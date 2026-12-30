@@ -61,9 +61,7 @@ new #[Title('Bring data over from phpIPAM')] class extends Component
     #[Computed]
     public function plan(): ?ImportPlan
     {
-        $plan = Cache::get(self::waiting());
-
-        return $this->step === 'look' && is_array($plan) ? ImportPlan::fromArray($plan) : null;
+        return $this->step === 'look' ? ImportPlan::unpack(Cache::get(self::waiting())) : null;
     }
 
     /**
@@ -99,12 +97,14 @@ new #[Title('Bring data over from phpIPAM')] class extends Component
     #[Computed]
     public function copiedText(): string
     {
+        $many = fn (string $text, string $kind): string => trans_choice($text, $this->copied[$kind] ?? 0, ['count' => number_format($this->copied[$kind] ?? 0)]);
+
         return __('Copied: :sections, :blocks, :addresses, :vlans and :nats.', [
-            'sections' => trans_choice(':count section|:count sections', $this->copied['sections'] ?? 0),
-            'blocks' => trans_choice(':count block|:count blocks', $this->copied['blocks'] ?? 0),
-            'addresses' => trans_choice(':count address|:count addresses', $this->copied['addresses'] ?? 0),
-            'vlans' => trans_choice(':count VLAN|:count VLANs', $this->copied['vlans'] ?? 0),
-            'nats' => trans_choice(':count NAT entry|:count NAT entries', $this->copied['nats'] ?? 0),
+            'sections' => $many(':count section|:count sections', 'sections'),
+            'blocks' => $many(':count block|:count blocks', 'blocks'),
+            'addresses' => $many(':count address|:count addresses', 'addresses'),
+            'vlans' => $many(':count VLAN|:count VLANs', 'vlans'),
+            'nats' => $many(':count NAT entry|:count NAT entries', 'nats'),
         ]);
     }
 
@@ -141,7 +141,7 @@ new #[Title('Bring data over from phpIPAM')] class extends Component
             return;
         }
 
-        Cache::put(self::waiting(), $plan->toArray(), now()->addHour());
+        Cache::put(self::waiting(), $plan->pack(), now()->addHour());
         $this->reset('code');
         $this->step = 'look';
     }
@@ -162,7 +162,7 @@ new #[Title('Bring data over from phpIPAM')] class extends Component
         try {
             $this->copied = $import->handle($plan);
             $this->step = 'copy';
-        } catch (UniqueConstraintViolationException) {
+        } catch (UniqueConstraintViolationException|UnexpectedValueException) {
             $this->startAgain(__('Somebody changed something here in the meantime. Nothing was saved. Read phpIPAM again.'));
         }
     }

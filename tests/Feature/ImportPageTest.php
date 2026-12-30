@@ -3,6 +3,7 @@
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Ispgrid\Ipam\Abilities;
+use Ispgrid\Ipam\Import\ImportPlan;
 use Ispgrid\Ipam\Models\Address;
 use Ispgrid\Ipam\Models\Block;
 use Ispgrid\Ipam\Models\Section;
@@ -73,7 +74,8 @@ it('keeps the code nowhere', function () {
 
     importPage()->call('read');
 
-    expect(json_encode(Cache::get("ipam:import:{$staff->id}")))->toBeString()->not->toBe('null')->not->toContain('made-up-code');
+    $plan = ImportPlan::unpack(Cache::get("ipam:import:{$staff->id}"));
+    expect(json_encode($plan))->toContain('dns-1')->not->toContain('made-up-code');
 });
 
 it('copies only what this member of staff has looked at', function () {
@@ -99,6 +101,30 @@ it('saves nothing when somebody added the same in the meantime', function () {
     $page->call('copy')->assertSee('Somebody changed something here in the meantime. Nothing was saved. Read phpIPAM again.');
 
     expect(Block::query()->count())->toBe(1)->and(Address::query()->count())->toBe(0);
+});
+
+it('saves nothing when a section was renamed in the meantime', function () {
+    fakePhpIpam();
+    $this->actingAs(staffWith(Abilities::EDIT));
+    $page = importPage()->call('read');
+
+    Section::ispgrid()->update(['name' => 'Office']);
+    $page->call('copy')->assertSee('Somebody changed something here in the meantime. Nothing was saved. Read phpIPAM again.');
+
+    expect(Block::query()->count())->toBe(0)->and(Section::query()->count())->toBe(1);
+});
+
+it('keeps a large plan small while it waits', function () {
+    $rows = array_map(fn (int $id): array => ['id' => $id, 'subnetId' => 6, 'ip' => long2ip(ip2long('10.10.0.0') + $id), 'hostname' => "host-{$id}", 'description' => 'Customer router', 'tag' => 2], range(1, 2_000));
+    fakePhpIpam(['addresses/all' => fn () => Http::response(['code' => 200, 'success' => true, 'data' => $rows])]);
+    $staff = staffWith(Abilities::EDIT);
+    $this->actingAs($staff);
+
+    $page = importPage()->call('read')->assertSee('2,000');
+
+    // The database keeps at most 16 MB in one place: enough for more than 100,000 addresses.
+    expect(strlen(serialize(Cache::get("ipam:import:{$staff->id}"))))->toBeLessThan(80 * 2_000);
+    $page->call('copy')->assertSee('2,000 addresses');
 });
 
 it('stops when the box is taken away', function () {

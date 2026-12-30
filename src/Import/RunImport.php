@@ -18,8 +18,8 @@ use Ispgrid\Ipam\Net\Span;
 use UnexpectedValueException;
 
 /**
- * Saves a plan: all of it, or nothing. It only adds. What somebody added here since the plan was made stops it, since
- * the database holds nothing twice.
+ * Saves a plan: all of it, or nothing. It only adds. What somebody added or renamed here since the plan was made stops
+ * it: the database holds nothing twice, and a section or VLAN that is gone is an UnexpectedValueException.
  */
 final class RunImport
 {
