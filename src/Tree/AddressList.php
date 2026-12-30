@@ -17,7 +17,7 @@ use Ispgrid\Ipam\Words;
  * and each stretch of free addresses as one row. A block with blocks inside shows only its own addresses, those in none of them.
  *
  * @phpstan-type Entry array{id: ?int, ispgrid: ?IpInventoryAddress, gateway: bool}
- * @phpstan-type Row array{key: string, address: string, state: string, color: string, name: string, href: ?string, device: string, note: string, nat: list<string>, id: ?int, add: string, free: bool}
+ * @phpstan-type Row array{key: string, address: string, state: string, color: string, name: string, href: ?string, device: string, note: string, nat: list<string>, customer: bool, id: ?int, add: string, free: bool}
  */
 final class AddressList
 {
@@ -122,7 +122,7 @@ final class AddressList
         foreach ($this->ranges as $range) {
             $gateway = Address::parse((string) $range->range?->gateway);
 
-            if ($gateway !== null) {
+            if ($gateway !== null && $this->node->span->contains($gateway)) {
                 $this->entries[$gateway->bytes] = ['id' => $this->entries[$gateway->bytes]['id'] ?? null, 'ispgrid' => null, 'gateway' => true];
             }
 
@@ -248,6 +248,7 @@ final class AddressList
             $known->accountId === null => ['state' => __('Used'), 'note' => __('Marked as used in ISPGrid')],
             default => [
                 'state' => __('Customer'),
+                'customer' => true,
                 'color' => 'green',
                 'name' => $this->names ? (string) $known->username : '',
                 'href' => $this->names ? $known->href : null,
@@ -302,7 +303,7 @@ final class AddressList
     {
         return $details + [
             'key' => $address, 'address' => $address, 'state' => '', 'color' => 'zinc', 'name' => '', 'href' => null,
-            'device' => '', 'note' => '', 'nat' => [], 'id' => null, 'add' => '', 'free' => false,
+            'device' => '', 'note' => '', 'nat' => [], 'customer' => false, 'id' => null, 'add' => '', 'free' => false,
         ];
     }
 }

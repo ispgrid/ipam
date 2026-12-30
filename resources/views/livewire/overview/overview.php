@@ -5,6 +5,7 @@ use Illuminate\Database\Eloquent\Collection;
 use Ispgrid\Ipam\Abilities;
 use Ispgrid\Ipam\IspgridRanges;
 use Ispgrid\Ipam\Models\Section;
+use Ispgrid\Ipam\Search;
 use Ispgrid\Ipam\Tree\BlockTree;
 use Ispgrid\Ipam\Tree\TreeRows;
 use Livewire\Attributes\Computed;
@@ -20,6 +21,12 @@ use Livewire\Component;
 new #[Title('IPAM')] class extends Component
 {
     use AuthorizesEveryRequest;
+
+    /**
+     * With something in it, the page shows what it finds instead of the tabs.
+     */
+    #[Url(as: 'q')]
+    public string $search = '';
 
     #[Url]
     public string $section = '';
@@ -60,9 +67,21 @@ new #[Title('IPAM')] class extends Component
 
     #[On('blocks-changed')]
     #[On('block-deleted')]
+    #[On('addresses-changed')]
     public function refreshBlocks(): void
     {
-        unset($this->rows);
+        unset($this->rows, $this->found);
+    }
+
+    /**
+     * @return ?array{rows: list<array<string, mixed>>, more: bool} null when nobody searches
+     */
+    #[Computed]
+    public function found(): ?array
+    {
+        $user = auth()->user();
+
+        return trim($this->search) === '' || $user === null ? null : app(Search::class)->find(mb_substr($this->search, 0, 100), $user);
     }
 
     /**
