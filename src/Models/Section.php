@@ -4,6 +4,7 @@ namespace Ispgrid\Ipam\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
 
 /**
  * A separate world of addresses: the same private block may be in two sections, never twice in one. One section also
@@ -12,6 +13,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property int $id
  * @property string $name
  * @property bool $is_ispgrid
+ * @property ?Carbon $created_at
  */
 class Section extends Model
 {

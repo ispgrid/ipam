@@ -102,3 +102,14 @@ it('names the section when there is more than one', function () {
 
     expect(History::for(['section' => $section->id])->pluck('item')->all())->toBe(['10.0.0.0/24 (Main)', '10.0.0.0/24']);
 });
+
+it('leaves out what an earlier IPAM on this server did, removed with its data', function () {
+    $section = Section::ispgrid();
+    $about = ['section' => $section->id, 'nat' => 1];
+
+    $this->travelTo($section->created_at->subDay(), fn () => History::record('nat-added', 'Old camera server', [], ['Device' => 'old-1'], $about));
+    History::record('nat-added', 'Web server', [], ['Device' => 'core-1'], $about);
+
+    expect(History::for($about)->pluck('item')->all())->toBe(['Web server'])
+        ->and(Activity::query()->where('log_name', 'ipam')->count())->toBe(2);
+});

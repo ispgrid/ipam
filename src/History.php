@@ -92,6 +92,11 @@ final class History
             $query->where("properties->{$key}", $value);
         }
 
+        // The Activity log outlives the add-on's data (--delete-data), and a new database counts from 1 again.
+        if (($start = Section::query()->find($about['section'] ?? null)?->created_at) !== null) {
+            $query->where('created_at', '>=', $start);
+        }
+
         $format = AppSetting::valueOf('date_format', 'd/m/Y').' H:i';
 
         return $query
