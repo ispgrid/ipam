@@ -50,6 +50,13 @@ final class AddressList
     private array $nats;
 
     /**
+     * The first and last address of each of their sides, worked out once for all rows.
+     *
+     * @var list<array{string, string, Nat}>
+     */
+    private array $sides = [];
+
+    /**
      * @param  bool  $names  whether the reader may see which customer has an address
      */
     public function __construct(private readonly Section $section, private readonly Node $node, IspgridRanges $ispgrid, private readonly bool $names)
@@ -61,6 +68,13 @@ final class AddressList
         };
 
         $this->nats = array_values(Nat::touching($section, $node->span)->all());
+
+        foreach ($this->nats as $nat) {
+            foreach ($nat->sides as $side) {
+                $this->sides[] = [$side->first->bytes, $side->last->bytes, $nat];
+            }
+        }
+
         $this->collect($ispgrid);
         $this->outline();
     }
@@ -89,10 +103,28 @@ final class AddressList
             $record = $entry['id'] === null ? null : $records->get($entry['id']);
 
             $details = $record === null ? $this->unrecorded($address, $entry) : $this->recorded($address, $record, $entry['ispgrid']);
-            $nat = array_map(fn (Nat $one): ?string => $one->seenFrom($address), $this->nats);
 
-            return ['nat' => array_values(array_filter($nat, fn (?string $text): bool => $text !== null))] + $details;
+            return ['nat' => $this->natOf($address)] + $details;
         }, $slice);
+    }
+
+    /**
+     * Where the NAT entries lead to from this address.
+     *
+     * @return list<string>
+     */
+    private function natOf(Address $address): array
+    {
+        $texts = [];
+
+        foreach ($this->sides as [$first, $last, $nat]) {
+            // Bytes of another length are of the other family.
+            if (strlen($first) === strlen($address->bytes) && strcmp($first, $address->bytes) <= 0 && strcmp($last, $address->bytes) >= 0) {
+                $texts[$nat->id] ??= (string) $nat->seenFrom($address);
+            }
+        }
+
+        return array_values($texts);
     }
 
     private function collect(IspgridRanges $ispgrid): void
