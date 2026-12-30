@@ -14,7 +14,8 @@ use Livewire\Attributes\Url;
 use Livewire\Component;
 
 /**
- * The add-on's first page: the blocks of a section inside each other. The forms are components of their own.
+ * The add-on's first page: the blocks of a section inside each other, and tabs for the rest. The other tabs and the
+ * forms are components of their own.
  */
 new #[Title('IPAM')] class extends Component
 {
@@ -22,6 +23,9 @@ new #[Title('IPAM')] class extends Component
 
     #[Url]
     public string $section = '';
+
+    #[Url]
+    public string $tab = 'blocks';
 
     public function mount(): void
     {
@@ -34,6 +38,24 @@ new #[Title('IPAM')] class extends Component
     protected function authorizeAccess(): void
     {
         $this->authorize(Abilities::VIEW);
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    #[Computed]
+    public function tabs(): array
+    {
+        return ['blocks' => __('Blocks'), 'vlans' => __('VLANs')];
+    }
+
+    /**
+     * The tab from the address bar, or the first one.
+     */
+    #[Computed]
+    public function activeTab(): string
+    {
+        return isset($this->tabs[$this->tab]) ? $this->tab : 'blocks';
     }
 
     #[On('blocks-changed')]

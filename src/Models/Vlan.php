@@ -34,6 +34,16 @@ class Vlan extends Model
     }
 
     /**
+     * Its fields for the history, named as the form names them.
+     *
+     * @return array<string, int|string|null>
+     */
+    public function details(): array
+    {
+        return ['Number' => $this->number, 'Place' => $this->place, 'Name' => $this->name, 'Note' => $this->note];
+    }
+
+    /**
      * @return HasMany<Block, $this>
      */
     public function blocks(): HasMany

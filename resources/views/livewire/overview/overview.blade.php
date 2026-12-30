@@ -6,31 +6,41 @@
 
         @if ($this->mayEdit)
             <div class="flex flex-wrap gap-2">
-                <x-ui.button variant="secondary" href="{{ route('ipam.sections') }}" wire:navigate>{{ __('Sections') }}</x-ui.button>
-                <x-ui.button icon="plus" x-on:click="$dispatch('block-form', { section: {{ $this->current->id }} })">{{ __('Add block') }}</x-ui.button>
+                @if ($this->activeTab === 'vlans')
+                    <x-ui.button icon="plus" x-on:click="$dispatch('vlan-form')">{{ __('Add VLAN') }}</x-ui.button>
+                @else
+                    <x-ui.button variant="secondary" href="{{ route('ipam.sections') }}" wire:navigate>{{ __('Sections') }}</x-ui.button>
+                    <x-ui.button icon="plus" x-on:click="$dispatch('block-form', { section: {{ $this->current->id }} })">{{ __('Add block') }}</x-ui.button>
+                @endif
             </div>
         @endif
     </div>
 
-    @if ($this->sectionOptions !== [])
-        <div class="sm:w-56">
-            <x-ui.select wire:model.live="section" :label="__('Section')" :options="$this->sectionOptions" :selected="$this->current->id" />
-        </div>
-    @endif
+    <x-ui.nav-tabs :tabs="$this->tabs" :active="$this->activeTab" />
 
-    @if ($this->ispgridIsTooOld)
-        <x-ui.alert>{{ __('Update ISPGrid to see its IP ranges and customers\' static IPs here.') }}</x-ui.alert>
-    @endif
-
-    @if ($this->rows === [])
-        <x-ui.card>
-            <x-ui.text muted>{{ __('No blocks yet.') }}</x-ui.text>
-        </x-ui.card>
+    @if ($this->activeTab === 'vlans')
+        <livewire:ipam::vlans />
     @else
-        @include('ipam::parts.tree', ['rows' => $this->rows, 'sectionId' => $this->current->id, 'mayEdit' => $this->mayEdit])
-    @endif
+        @if ($this->sectionOptions !== [])
+            <div class="sm:w-56">
+                <x-ui.select wire:model.live="section" :label="__('Section')" :options="$this->sectionOptions" :selected="$this->current->id" />
+            </div>
+        @endif
 
-    @if ($this->mayEdit)
-        <livewire:ipam::block-form />
+        @if ($this->ispgridIsTooOld)
+            <x-ui.alert>{{ __('Update ISPGrid to see its IP ranges and customers\' static IPs here.') }}</x-ui.alert>
+        @endif
+
+        @if ($this->rows === [])
+            <x-ui.card>
+                <x-ui.text muted>{{ __('No blocks yet.') }}</x-ui.text>
+            </x-ui.card>
+        @else
+            @include('ipam::parts.tree', ['rows' => $this->rows, 'sectionId' => $this->current->id, 'mayEdit' => $this->mayEdit])
+        @endif
+
+        @if ($this->mayEdit)
+            <livewire:ipam::block-form />
+        @endif
     @endif
 </section>
