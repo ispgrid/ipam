@@ -125,23 +125,36 @@ it('shows a customer\'s static IP by itself', function () {
         ->assertSee(route('customers.show', $account), false);
 });
 
-it('hides the username without View customers, also in the page data', function () {
+it('shows a customer by name, with the username under it', function () {
+    $range = ispgridRange('203.0.113.0/28');
+    $account = giveToCustomer('203.0.113.2', 'ravi.kumar', ' Ravi Kumar ');
+    giveToCustomer('203.0.113.3', 'meena.stores');
+    $this->actingAs(staffWith(Abilities::VIEW, 'view-customers'));
+
+    $page = Livewire::test('ipam::block', ['range' => $range->id])
+        ->assertSeeInOrder([route('customers.show', $account), 'Ravi Kumar', 'ravi.kumar', '203.0.113.3', 'meena.stores'], false);
+
+    expect(substr_count($page->html(), 'meena.stores'))->toBe(1);
+});
+
+it('hides the name and username without View customers, also in the page data', function () {
     $range = ispgridRange('203.0.113.0/28', gateway: '203.0.113.1');
     addBlock('203.0.113.0/28', ['name' => 'Both']);
-    giveToCustomer('203.0.113.2', 'ravi.kumar');
-    giveToCustomer('203.0.113.3', 'meena.stores');
+    giveToCustomer('203.0.113.2', 'ravi.kumar', 'Ravi Kumar');
+    giveToCustomer('203.0.113.3', 'meena.stores', 'Meena Gupta');
     addAddress('203.0.113.3', ['hostname' => 'old-mail']);
 
     $this->actingAs(staffWith(Abilities::VIEW));
 
     $this->get("/ipam/ranges/{$range->id}")->assertOk()
         ->assertSee('203.0.113.2')->assertSee('Customer')->assertSee('old-mail')
-        ->assertDontSee('ravi.kumar', false)->assertDontSee('meena.stores', false);
+        ->assertDontSee('ravi.kumar', false)->assertDontSee('meena.stores', false)
+        ->assertDontSee('Ravi Kumar', false)->assertDontSee('Meena Gupta', false);
 });
 
 it('marks an address that is recorded here and in ISPGrid\'s range', function () {
     $range = ispgridRange('203.0.113.0/28', gateway: '203.0.113.1');
-    giveToCustomer('203.0.113.3', 'meena.stores');
+    giveToCustomer('203.0.113.3', 'meena.stores', 'Meena Gupta');
     takeOutInIspgrid('203.0.113.5');
     addAddress('203.0.113.1', ['state' => AddressState::Gateway, 'hostname' => 'core-1']);
     addAddress('203.0.113.3', ['hostname' => 'printer']);
@@ -151,7 +164,7 @@ it('marks an address that is recorded here and in ISPGrid\'s range', function ()
 
     Livewire::test('ipam::block', ['range' => $range->id])->assertSeeInOrder([
         '203.0.113.1', 'Gateway', 'core-1',
-        '203.0.113.3', 'Check', 'printer', 'ISPGrid gave it to', 'meena.stores',
+        '203.0.113.3', 'Check', 'printer', 'ISPGrid gave it to', 'Meena Gupta (meena.stores)',
         '203.0.113.4', 'Check', 'old-mail', 'Written down here, but ISPGrid can give it to a customer',
         '203.0.113.5', 'Used', 'camera',
     ]);

@@ -17,7 +17,7 @@ use Ispgrid\Ipam\Words;
  * and each stretch of free addresses as one row. A block with blocks inside shows only its own addresses, those in none of them.
  *
  * @phpstan-type Entry array{id: ?int, ispgrid: ?IpInventoryAddress, gateway: bool}
- * @phpstan-type Row array{key: string, address: string, state: string, color: string, name: string, href: ?string, device: string, note: string, nat: list<string>, customer: bool, id: ?int, add: string, free: bool}
+ * @phpstan-type Row array{key: string, address: string, state: string, color: string, name: string, login: string, href: ?string, device: string, note: string, nat: list<string>, customer: bool, id: ?int, add: string, free: bool}
  */
 final class AddressList
 {
@@ -57,9 +57,16 @@ final class AddressList
     private array $sides = [];
 
     /**
+     * The full names of the customers on the page that is shown.
+     *
+     * @var array<int, string> by account id
+     */
+    private array $customers = [];
+
+    /**
      * @param  bool  $names  whether the reader may see which customer has an address
      */
-    public function __construct(private readonly Section $section, private readonly Node $node, IspgridRanges $ispgrid, private readonly bool $names)
+    public function __construct(private readonly Section $section, private readonly Node $node, private readonly IspgridRanges $ispgrid, private readonly bool $names)
     {
         $this->ranges = match (true) {
             $node->hasBlocks => [],
@@ -75,7 +82,7 @@ final class AddressList
             }
         }
 
-        $this->collect($ispgrid);
+        $this->collect();
         $this->outline();
     }
 
@@ -92,6 +99,9 @@ final class AddressList
         $slice = array_slice($this->outline, (max(1, $page) - 1) * self::PER_PAGE, self::PER_PAGE);
         $ids = array_filter(array_map(fn (string|array $row): ?int => is_string($row) ? $this->entries[$row]['id'] : null, $slice));
         $records = AddressRecord::query()->findMany($ids)->keyBy('id');
+        $this->customers = $this->names
+            ? $this->ispgrid->names(array_filter(array_map(fn (string|array $row): ?IpInventoryAddress => is_string($row) ? $this->entries[$row]['ispgrid'] : null, $slice)))
+            : [];
 
         return array_map(function (string|array $row) use ($records): array {
             if (is_array($row)) {
@@ -127,7 +137,7 @@ final class AddressList
         return array_values($texts);
     }
 
-    private function collect(IspgridRanges $ispgrid): void
+    private function collect(): void
     {
         $span = $this->node->span;
         $rows = AddressRecord::query()->toBase()
@@ -158,7 +168,7 @@ final class AddressList
                 $this->entries[$gateway->bytes] = ['id' => $this->entries[$gateway->bytes]['id'] ?? null, 'ispgrid' => null, 'gateway' => true];
             }
 
-            foreach ($ispgrid->addresses($range->span) as $known) {
+            foreach ($this->ispgrid->addresses($range->span) as $known) {
                 $bytes = Address::parse($known->address)->bytes ?? '';
                 $this->entries[$bytes] = ['id' => $this->entries[$bytes]['id'] ?? null, 'ispgrid' => $known, 'gateway' => false];
             }
@@ -282,7 +292,8 @@ final class AddressList
                 'state' => __('Customer'),
                 'customer' => true,
                 'color' => 'green',
-                'name' => $this->names ? (string) $known->username : '',
+                'name' => $this->names ? ($this->customers[$known->accountId] ?? (string) $known->username) : '',
+                'login' => $this->names && isset($this->customers[$known->accountId]) ? (string) $known->username : '',
                 'href' => $this->names ? $known->href : null,
                 'note' => __('From ISPGrid'),
             ],
@@ -314,12 +325,22 @@ final class AddressList
             $details['color'] = 'amber';
             $details['note'] = match (true) {
                 $known?->accountId === null => __('Written down here, but ISPGrid can give it to a customer'),
-                $this->names => __('Written down here, but ISPGrid gave it to :username', ['username' => (string) $known->username]),
+                $this->names => __('Written down here, but ISPGrid gave it to :username', ['username' => $this->inWords($known)]),
                 default => __('Written down here, but ISPGrid gave it to a customer'),
             };
         }
 
         return self::row((string) $address, $details);
+    }
+
+    /**
+     * "Ravi Kumar (ravi.kumar)", or the username when there is no name.
+     */
+    private function inWords(IpInventoryAddress $known): string
+    {
+        $name = $this->customers[$known->accountId] ?? '';
+
+        return $name === '' ? (string) $known->username : "{$name} ({$known->username})";
     }
 
     private function isForCustomers(Address $address): bool
@@ -334,7 +355,7 @@ final class AddressList
     private static function row(string $address, array $details): array
     {
         return $details + [
-            'key' => $address, 'address' => $address, 'state' => '', 'color' => 'zinc', 'name' => '', 'href' => null,
+            'key' => $address, 'address' => $address, 'state' => '', 'color' => 'zinc', 'name' => '', 'login' => '', 'href' => null,
             'device' => '', 'note' => '', 'nat' => [], 'customer' => false, 'id' => null, 'add' => '', 'free' => false,
         ];
     }

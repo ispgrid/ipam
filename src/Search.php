@@ -3,6 +3,7 @@
 namespace Ispgrid\Ipam;
 
 use App\Models\User;
+use App\Support\Addons\IpInventoryAddress;
 use App\Support\Addons\IpInventoryRange;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -22,7 +23,7 @@ use Ispgrid\Ipam\Tree\Node;
 
 /**
  * One box for everything, over all sections: an address, a block or the start of an address, a name, device, note,
- * VLAN number or a customer's username.
+ * VLAN number or a customer's name or username.
  *
  * @phpstan-type Row array{key: string, kind: string, title: string, text: string, section: string, href: ?string, open: ?array{section: int, within: string, id: int}}
  */
@@ -108,7 +109,7 @@ final class Search
             $section,
             $row['customer'] ? __('Customer') : __('Address'),
             (string) $address,
-            [$row['customer'] ? '' : ($row['free'] ? __('Free') : $row['state']), $row['name'], $row['device'], $row['note']],
+            [$row['customer'] ? '' : ($row['free'] ? __('Free') : $row['state']), $row['name'], $row['login'], $row['device'], $row['note']],
             $row['href'],
             $row['id'] === null ? null : ['section' => $section->id, 'within' => (string) $within, 'id' => $row['id']],
         );
@@ -199,10 +200,12 @@ final class Search
     {
         $section = $this->sections->firstOrFail(fn (Section $section): bool => $section->is_ispgrid);
         $all = Span::parse('0.0.0.0-255.255.255.255');
-        $known = array_filter($all === null ? [] : $this->ispgrid->addresses($all), fn ($one): bool => $one->accountId !== null && mb_stripos((string) $one->username, $text) !== false);
+        $known = array_filter($all === null ? [] : $this->ispgrid->addresses($all), fn (IpInventoryAddress $one): bool => $one->accountId !== null);
+        $names = $this->ispgrid->names($known);
+        $known = array_filter($known, fn (IpInventoryAddress $one): bool => mb_stripos((string) $one->username, $text) !== false || mb_stripos($names[$one->accountId] ?? '', $text) !== false);
 
         foreach ($this->first(array_values($known)) as $one) {
-            $this->add($section, __('Customer'), $one->address, [$one->username, __('From ISPGrid')], $one->href);
+            $this->add($section, __('Customer'), $one->address, [$names[$one->accountId] ?? '', $one->username, __('From ISPGrid')], $one->href);
         }
     }
 

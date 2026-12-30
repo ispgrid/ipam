@@ -94,9 +94,9 @@ function ispgridRange(string $network, ?string $gateway = null, string $name = '
     return $range;
 }
 
-function giveToCustomer(string $address, string $username = 'asha'): Account
+function giveToCustomer(string $address, string $username = 'asha', string $fullname = ''): Account
 {
-    return Account::factory()->create(['username' => $username, 'ip_id' => Ip::query()->where('address', $address)->sole()->id]);
+    return Account::factory()->create(['username' => $username, 'fullname' => $fullname, 'ip_id' => Ip::query()->where('address', $address)->sole()->id]);
 }
 
 function takeOutInIspgrid(string $address): void

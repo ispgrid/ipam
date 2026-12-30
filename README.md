@@ -81,7 +81,7 @@ phpIPAM 1.9.5 and with up to 100,000 addresses.
 | View IPAM | Every page, read only (ticks "View NAS, pools, IP ranges and address lists" too) |
 | Edit IPAM | Add, change and delete, and bring data over from phpIPAM (ticks View IPAM too) |
 
-Admin has both, and no other role gets one on install: tick them on Roles. Customers' usernames show only to staff who
+Admin has both, and no other role gets one on install: tick them on Roles. Customers' names show only to staff who
 also have "View customers".
 
 ## Install

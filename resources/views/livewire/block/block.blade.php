@@ -102,6 +102,9 @@
                                 @else
                                     {{ $row['name'] }}
                                 @endif
+                                @if ($row['login'] !== '')
+                                    <span class="block text-xs text-zinc-600 dark:text-zinc-400">{{ $row['login'] }}</span>
+                                @endif
                                 @if ($row['device'] !== '')
                                     <span class="block text-xs text-zinc-600 dark:text-zinc-400">{{ $row['device'] }}</span>
                                 @endif

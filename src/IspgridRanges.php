@@ -2,6 +2,7 @@
 
 namespace Ispgrid\Ipam;
 
+use App\Models\Account;
 use App\Support\Addons\IpInventory;
 use App\Support\Addons\IpInventoryAddress;
 use App\Support\Addons\IpInventoryRange;
@@ -38,6 +39,22 @@ final readonly class IspgridRanges
     public function addresses(Span $in): array
     {
         return $this->inventory?->addresses((string) $in->first, (string) $in->last) ?? [];
+    }
+
+    /**
+     * The full names of the customers who have these addresses, left out when a customer has none.
+     *
+     * @param  array<IpInventoryAddress>  $addresses
+     * @return array<int, string> by account id
+     */
+    public function names(array $addresses): array
+    {
+        $ids = array_filter(array_map(fn (IpInventoryAddress $address): ?int => $address->accountId, $addresses));
+
+        return Account::query()->whereIntegerInRaw('id', $ids)->pluck('fullname', 'id')
+            ->map(fn (?string $name): string => trim((string) $name))
+            ->filter(fn (string $name): bool => $name !== '')
+            ->all();
     }
 
     /**

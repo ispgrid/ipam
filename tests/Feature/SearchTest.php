@@ -107,6 +107,17 @@ it('finds a customer\'s static IP by username, not without View customers', func
         ->and(found('ravi'))->toBe([]);
 });
 
+it('finds a customer\'s static IP by full name', function () {
+    ispgridRange('203.0.113.0/26');
+    giveToCustomer('203.0.113.2', 'cust-7', 'Ravi Kumar');
+    giveToCustomer('203.0.113.3', 'cust-8', 'Meena Gupta');
+
+    expect(found('ravi k', 'view-customers'))->toBe(['Customer | 203.0.113.2 | Ravi Kumar, cust-7, From ISPGrid'])
+        ->and(found('203.0.113.3', 'view-customers')[0])->toBe('Customer | 203.0.113.3 | Meena Gupta, cust-8, From ISPGrid')
+        ->and(found('ravi k'))->toBe([])
+        ->and(implode(' ', found('203.0.113.3')))->not->toContain('Meena');
+});
+
 it('searches every section and names it', function () {
     $other = Section::query()->create(['name' => 'POP B']);
     addBlock('10.0.0.0/24', ['name' => 'Office']);
