@@ -4,9 +4,6 @@ IP address management inside [ISPGrid](https://github.com/ispgrid/ispgrid): your
 NAT in one place, next to the customers who use them. It takes over the data of a phpIPAM, so you need no extra server
 for it.
 
-> [!WARNING]
-> **Not released yet.** Version 0.1.0 is being tested. Wait for it before you install this on a server you need.
-
 <p align="center">
   <a href="art/screenshots/desktop-blocks.png"><img src="art/screenshots/desktop-blocks.png" alt="IPAM: blocks inside each other, with name, VLAN and how full each is, and the free space with a button to add a block there"></a><br>
   <sub>Every block inside its larger one, how full it is, and what is still free. All data in these pictures is made up.</sub>
