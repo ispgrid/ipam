@@ -6,6 +6,7 @@ use App\Support\Addons\IpInventoryAddress;
 use Ispgrid\Ipam\IspgridRanges;
 use Ispgrid\Ipam\Models\Address as AddressRecord;
 use Ispgrid\Ipam\Models\Block as BlockRecord;
+use Ispgrid\Ipam\Models\Nat;
 use Ispgrid\Ipam\Models\Section;
 use Ispgrid\Ipam\Net\Address;
 use Ispgrid\Ipam\Net\Block;
@@ -19,7 +20,7 @@ final readonly class BlockTree
 {
     /**
      * @param  list<Node>  $roots
-     * @param  AddressSet  $used  recorded here, given to a customer, or the gateway of a range
+     * @param  AddressSet  $used  recorded here, given to a customer, the gateway of a range, or public in a NAT entry
      */
     private function __construct(public array $roots, private AddressSet $used) {}
 
@@ -35,7 +36,7 @@ final readonly class BlockTree
         }
 
         $recorded = AddressRecord::query()->toBase()->where('section_id', $section->id)->pluck('address')->all();
-        $used = AddressSet::ofBytes([...$recorded, ...self::bytes($gateways), ...self::bytes($states[IpInventoryAddress::GIVEN_OUT])]);
+        $used = AddressSet::ofBytes([...$recorded, ...Nat::publicAddresses($section), ...self::bytes($gateways), ...self::bytes($states[IpInventoryAddress::GIVEN_OUT])]);
         $builder = new TreeBuilder($used, AddressSet::ofBytes([...self::bytes($gateways), ...self::bytes($states[IpInventoryAddress::TAKEN_OUT])]));
         $blocks = BlockRecord::query()->where('section_id', $section->id)->with('vlan')->get();
 

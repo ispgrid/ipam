@@ -8,6 +8,8 @@
     .ipam-tree > .ipam-free > :nth-child(2) { grid-column: 2 / 4; }
     .ipam-addresses > .ipam-row { grid-template-columns: minmax(0, 1.3fr) 7.5rem minmax(0, 1.2fr) minmax(0, 1.5fr); }
     .ipam-vlans > .ipam-row { grid-template-columns: 4rem minmax(0, 1fr) minmax(0, 1.3fr) minmax(0, 2fr); }
+    .ipam-nats > .ipam-row { grid-template-columns: 8.5rem minmax(0, 1.3fr) minmax(0, 1.6fr) minmax(0, 1.2fr); }
+    .ipam-label { display: none; }
     .ipam-split > .ipam-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); }
 
     @media (max-width: 47.99rem) {
@@ -24,6 +26,8 @@
         .ipam-addresses > .ipam-row { grid-template-columns: minmax(0, 1fr) auto; }
         .ipam-addresses > .ipam-row > :nth-child(n + 3) { grid-column: 1 / 3; }
         .ipam-addresses > .ipam-row > :empty { display: none; }
+        .ipam-nats > .ipam-row { grid-template-columns: minmax(0, 1fr); }
+        .ipam-label { display: block; }
         .ipam-vlans > .ipam-row { grid-template-columns: 4rem minmax(0, 1fr); }
         .ipam-vlans > .ipam-row > :nth-child(n + 3) { grid-column: 1 / 3; }
         .ipam-split > .ipam-row { grid-template-columns: minmax(0, 1fr); }

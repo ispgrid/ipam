@@ -46,7 +46,7 @@ new #[Title('IPAM')] class extends Component
     #[Computed]
     public function tabs(): array
     {
-        return ['blocks' => __('Blocks'), 'vlans' => __('VLANs')];
+        return ['blocks' => __('Blocks'), 'nat' => __('NAT'), 'vlans' => __('VLANs')];
     }
 
     /**

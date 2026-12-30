@@ -31,13 +31,21 @@ final class History
     private const LOG = 'ipam';
 
     /**
+     * The order in which the fields of an entry are shown. The database keeps them in an order of its own.
+     */
+    private const FIELDS = [
+        'Name', 'Kind', 'Number', 'Place', 'Status', 'VLAN', 'Router or device', 'Device', 'Private side', 'Public side',
+        'Protocol', 'Public port', 'Private port', 'Router', 'Every address can be used', 'Used as a whole', "ISPGrid's ranges",
+    ];
+
+    /**
      * Writes one entry, or none when no field changed.
      *
      * @param  string  $event  one of EVENTS
      * @param  string  $name  what it is about, as staff know it: 192.0.2.0/24
      * @param  array<string, scalar|null>  $old  field => value before, empty for something new
      * @param  array<string, scalar|null>  $new  field => value now, empty for something deleted
-     * @param  array{section?: int, block?: string, address?: string}  $about  where the entry is shown, see for()
+     * @param  array{section?: int, block?: string, address?: string, nat?: int}  $about  where the entry is shown, see for()
      */
     public static function record(string $event, string $name, array $old, array $new, array $about): void
     {
@@ -69,9 +77,9 @@ final class History
     }
 
     /**
-     * The entries about a block (also those of the addresses in it) or about one address, newest first.
+     * The entries about a block (also those of the addresses in it), one address or one NAT entry, newest first.
      *
-     * @param  array{section: int, block?: string, address?: string}  $about
+     * @param  array{section: int, block?: string, address?: string, nat?: int}  $about
      * @return Collection<int, array{when: string, who: string, what: string, item: string, details: string, changes: list<array{field: string, old: ?string, new: ?string}>}>
      */
     public static function for(array $about, int $limit = 20): Collection
@@ -143,11 +151,15 @@ final class History
         $new = (array) ($entry->attribute_changes['attributes'] ?? []);
         unset($new[self::kind(substr((string) $entry->event, strlen('ipam-')))]);
 
+        $fields = array_keys($old + $new);
+        $place = fn (string $field): int => array_search($field, self::FIELDS, true) ?: ($field === self::FIELDS[0] ? 0 : count(self::FIELDS));
+        usort($fields, fn (string $a, string $b): int => $place($a) <=> $place($b));
+
         return array_map(fn (string $field): array => [
             'field' => __($field),
             'old' => self::value($field, $old[$field] ?? null),
             'new' => self::value($field, $new[$field] ?? null),
-        ], array_keys($old + $new));
+        ], $fields);
     }
 
     /**
@@ -157,7 +169,7 @@ final class History
     {
         return match (true) {
             $value === null => null,
-            $value === 'Yes', $field === 'Status' => __((string) $value),
+            $value === 'Yes', in_array($field, ['Status', 'Kind', 'Protocol'], true) => __((string) $value),
             default => (string) $value,
         };
     }

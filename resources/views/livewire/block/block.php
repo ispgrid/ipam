@@ -1,12 +1,14 @@
 <?php
 
 use App\Livewire\Concerns\AuthorizesEveryRequest;
+use Illuminate\Database\Eloquent\Collection as Records;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
 use Ispgrid\Ipam\Abilities;
 use Ispgrid\Ipam\History;
 use Ispgrid\Ipam\IspgridRanges;
 use Ispgrid\Ipam\Models\Block;
+use Ispgrid\Ipam\Models\Nat;
 use Ispgrid\Ipam\Models\Section;
 use Ispgrid\Ipam\Tree\AddressList;
 use Ispgrid\Ipam\Tree\BlockTree;
@@ -24,6 +26,11 @@ use Livewire\WithPagination;
 new class extends Component
 {
     use AuthorizesEveryRequest, WithPagination;
+
+    /**
+     * How many NAT entries the page lists. The tab NAT has them all.
+     */
+    public const NATS = 50;
 
     #[Locked]
     public ?int $blockId = null;
@@ -49,9 +56,10 @@ new class extends Component
 
     #[On('blocks-changed')]
     #[On('addresses-changed')]
+    #[On('nats-changed')]
     public function refreshPage(): void
     {
-        unset($this->tree, $this->node, $this->list, $this->rows, $this->history);
+        unset($this->tree, $this->node, $this->list, $this->rows, $this->addresses, $this->nats, $this->nextFree, $this->facts, $this->history);
     }
 
     #[On('block-deleted')]
@@ -148,6 +156,17 @@ new class extends Component
     public function addresses(): LengthAwarePaginator
     {
         return new LengthAwarePaginator($this->list->page($this->getPage()), $this->list->count(), AddressList::PER_PAGE, $this->getPage());
+    }
+
+    /**
+     * The NAT entries that touch this block.
+     *
+     * @return Records<int, Nat>
+     */
+    #[Computed]
+    public function nats(): Records
+    {
+        return Nat::touching($this->section, $this->node->span);
     }
 
     /**

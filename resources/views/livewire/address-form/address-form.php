@@ -11,6 +11,8 @@ use Ispgrid\Ipam\History;
 use Ispgrid\Ipam\IspgridRanges;
 use Ispgrid\Ipam\Models\Address;
 use Ispgrid\Ipam\Models\AddressState;
+use Ispgrid\Ipam\Models\Nat;
+use Ispgrid\Ipam\Models\NatSide;
 use Ispgrid\Ipam\Models\Section;
 use Ispgrid\Ipam\Net\Address as Number;
 use Ispgrid\Ipam\Net\Span;
@@ -133,7 +135,12 @@ new class extends Component
             History::record('address-deleted', (string) $record->address, $record->details(), [], $this->about($section, $record->address));
         });
 
-        $this->done(__(':address deleted. It is free again.', ['address' => (string) $record->address]));
+        $nat = Nat::touching($section, Span::between($record->address, $record->address))
+            ->first(fn (Nat $entry): bool => array_any($entry->spans(NatSide::PUBLIC), fn (Span $span): bool => $span->contains($record->address)));
+
+        $this->done($nat === null
+            ? __(':address deleted. It is free again.', ['address' => (string) $record->address])
+            : __(':address deleted. A NAT entry still uses it: :name.', ['address' => (string) $record->address, 'name' => $nat->title()]));
     }
 
     /**
@@ -152,6 +159,29 @@ new class extends Component
     public function history(): Collection
     {
         return $this->addressId === null ? collect() : History::for(['section' => (int) $this->sectionId, 'address' => $this->address]);
+    }
+
+    /**
+     * The NAT entries of the open address: the kind, where it leads to and the name.
+     *
+     * @return list<array{kind: string, other: string, name: string}>
+     */
+    #[Computed]
+    public function nats(): array
+    {
+        $number = $this->addressId === null ? null : Number::parse($this->address);
+
+        if ($number === null) {
+            return [];
+        }
+
+        $entries = Nat::touching(Section::query()->findOrFail($this->sectionId), Span::between($number, $number));
+
+        return array_values($entries->map(function (Nat $entry) use ($number): array {
+            $isPublic = array_any($entry->spans(NatSide::PUBLIC), fn (Span $span): bool => $span->contains($number));
+
+            return ['kind' => $entry->kind->label(), 'other' => $entry->text($isPublic ? NatSide::PRIVATE : NatSide::PUBLIC), 'name' => $entry->name];
+        })->all());
     }
 
     #[Computed]
@@ -246,6 +276,6 @@ new class extends Component
     {
         $this->reset();
         $this->resetErrorBag();
-        unset($this->history);
+        unset($this->history, $this->nats);
     }
 };

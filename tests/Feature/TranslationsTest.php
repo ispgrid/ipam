@@ -1,6 +1,8 @@
 <?php
 
 use Ispgrid\Ipam\Models\Block;
+use Ispgrid\Ipam\Models\Nat;
+use Ispgrid\Ipam\Nat\Kind;
 
 /*
 | Every string this add-on shows has an entry in each language the panel offers, here or in core's own file.
@@ -9,7 +11,7 @@ use Ispgrid\Ipam\Models\Block;
 it('ships every string it shows in every panel language', function () {
     $root = dirname(__DIR__, 2);
     // The history translates the names of a record's fields.
-    $strings = ["ISPGrid's ranges", ...array_keys((new Block)->details()), 'Status', 'Device', 'Number', 'Place'];
+    $strings = ["ISPGrid's ranges", ...array_keys((new Block)->details()), 'Status', 'Device', 'Number', 'Place', ...array_keys((new Nat(['kind' => Kind::OneToOne]))->details())];
 
     foreach (['src', 'resources'] as $folder) {
         $files = new RecursiveIteratorIterator(new RecursiveDirectoryIterator("{$root}/{$folder}", FilesystemIterator::SKIP_DOTS));

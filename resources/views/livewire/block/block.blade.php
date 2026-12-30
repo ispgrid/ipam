@@ -106,13 +106,28 @@
                                     <span class="block text-xs text-zinc-600 dark:text-zinc-400">{{ $row['device'] }}</span>
                                 @endif
                             </span>
-                            <span role="cell" class="text-zinc-600 dark:text-zinc-400">{{ $row['note'] }}</span>
+                            <span role="cell" class="text-zinc-600 dark:text-zinc-400">
+                                {{ $row['note'] }}
+                                @foreach ($row['nat'] as $nat)
+                                    <span class="block">{{ $nat }}</span>
+                                @endforeach
+                            </span>
                         </div>
                     @endif
                 @endforeach
             </div>
 
             {{ $this->addresses->links() }}
+        </div>
+    @endif
+
+    @if ($this->nats->isNotEmpty())
+        <div class="grid grid-cols-1 gap-3">
+            <x-ui.heading>{{ __('NAT') }}</x-ui.heading>
+            @include('ipam::parts.nats', ['nats' => $this->nats->take($this::NATS), 'mayEdit' => $this->mayEdit])
+            @if ($this->nats->count() > $this::NATS)
+                <x-ui.link href="{{ route('ipam.index', ['tab' => 'nat', 'section' => $sectionId]) }}" wire:navigate class="text-sm">{{ __('All NAT entries') }}</x-ui.link>
+            @endif
         </div>
     @endif
 
@@ -124,5 +139,6 @@
     <livewire:ipam::address-form />
     @if ($this->mayEdit)
         <livewire:ipam::block-form />
+        <livewire:ipam::nat-form />
     @endif
 </section>

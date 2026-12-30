@@ -5,16 +5,19 @@ namespace Ispgrid\Ipam\Tree;
 use App\Support\Addons\IpInventoryAddress;
 use Ispgrid\Ipam\IspgridRanges;
 use Ispgrid\Ipam\Models\Address as AddressRecord;
+use Ispgrid\Ipam\Models\Nat;
+use Ispgrid\Ipam\Models\NatSide;
 use Ispgrid\Ipam\Models\Section;
 use Ispgrid\Ipam\Net\Address;
 use Ispgrid\Ipam\Net\Span;
+use Ispgrid\Ipam\Words;
 
 /**
- * The addresses of one block or range in order: what is recorded here, what ISPGrid gives to customers, and each
- * stretch of free addresses as one row. A block with blocks inside shows only its own addresses, those in none of them.
+ * The addresses of one block or range in order: what is recorded here, what ISPGrid gives to customers, what NAT uses,
+ * and each stretch of free addresses as one row. A block with blocks inside shows only its own addresses, those in none of them.
  *
- * @phpstan-type Entry array{id: ?int, ispgrid: ?IpInventoryAddress}
- * @phpstan-type Row array{key: string, address: string, state: string, color: string, name: string, href: ?string, device: string, note: string, id: ?int, add: string, free: bool}
+ * @phpstan-type Entry array{id: ?int, ispgrid: ?IpInventoryAddress, gateway: bool}
+ * @phpstan-type Row array{key: string, address: string, state: string, color: string, name: string, href: ?string, device: string, note: string, nat: list<string>, id: ?int, add: string, free: bool}
  */
 final class AddressList
 {
@@ -40,6 +43,13 @@ final class AddressList
     private array $ranges;
 
     /**
+     * The NAT entries that touch these addresses.
+     *
+     * @var list<Nat>
+     */
+    private array $nats;
+
+    /**
      * @param  bool  $names  whether the reader may see which customer has an address
      */
     public function __construct(private readonly Section $section, private readonly Node $node, IspgridRanges $ispgrid, private readonly bool $names)
@@ -50,6 +60,7 @@ final class AddressList
             default => $node->children,
         };
 
+        $this->nats = array_values(Nat::touching($section, $node->span)->all());
         $this->collect($ispgrid);
         $this->outline();
     }
@@ -77,7 +88,10 @@ final class AddressList
             $address = Address::fromBytes($row);
             $record = $entry['id'] === null ? null : $records->get($entry['id']);
 
-            return $record === null ? $this->fromIspgrid($address, $entry['ispgrid']) : $this->recorded($address, $record, $entry['ispgrid']);
+            $details = $record === null ? $this->unrecorded($address, $entry) : $this->recorded($address, $record, $entry['ispgrid']);
+            $nat = array_map(fn (Nat $one): ?string => $one->seenFrom($address), $this->nats);
+
+            return ['nat' => array_values(array_filter($nat, fn (?string $text): bool => $text !== null))] + $details;
         }, $slice);
     }
 
@@ -93,13 +107,15 @@ final class AddressList
         $blocks = $this->node->hasBlocks ? array_values(array_filter($this->node->children, fn (Node $child): bool => $child->network !== null)) : [];
         $next = 0;
 
-        foreach ($rows as $id => $bytes) {
+        foreach ($this->own($rows->all()) as $bytes => $id) {
+            $bytes = (string) $bytes;
+
             while (isset($blocks[$next]) && strcmp($blocks[$next]->span->last->bytes, $bytes) < 0) {
                 $next++;
             }
 
             if (! isset($blocks[$next]) || strcmp($blocks[$next]->span->first->bytes, $bytes) > 0) {
-                $this->entries[$bytes] = ['id' => $id, 'ispgrid' => null];
+                $this->entries[$bytes] = ['id' => $id, 'ispgrid' => null, 'gateway' => false];
             }
         }
 
@@ -107,17 +123,43 @@ final class AddressList
             $gateway = Address::parse((string) $range->range?->gateway);
 
             if ($gateway !== null) {
-                $this->entries[$gateway->bytes] ??= ['id' => null, 'ispgrid' => null];
+                $this->entries[$gateway->bytes] = ['id' => $this->entries[$gateway->bytes]['id'] ?? null, 'ispgrid' => null, 'gateway' => true];
             }
 
             foreach ($ispgrid->addresses($range->span) as $known) {
                 $bytes = Address::parse($known->address)->bytes ?? '';
-                $this->entries[$bytes] = ['id' => $this->entries[$bytes]['id'] ?? null, 'ispgrid' => $known];
+                $this->entries[$bytes] = ['id' => $this->entries[$bytes]['id'] ?? null, 'ispgrid' => $known, 'gateway' => false];
             }
         }
 
         // SORT_STRING: PHP reads some of these bytes as numbers.
         ksort($this->entries, SORT_STRING);
+    }
+
+    /**
+     * What is recorded here and the public addresses of NAT entries, in order.
+     *
+     * @param  array<int, string>  $recorded  the bytes of the addresses, by id
+     * @return array<string, ?int> the id of the record, by the bytes of the address
+     */
+    private function own(array $recorded): array
+    {
+        $own = array_flip($recorded);
+
+        foreach ($this->nats as $nat) {
+            foreach ($nat->sides->where('side', NatSide::PUBLIC) as $side) {
+                foreach ($side->addresses(Nat::COUNTED) as $bytes) {
+                    if ($this->node->span->contains(Address::fromBytes($bytes))) {
+                        $own[$bytes] ??= null;
+                    }
+                }
+            }
+        }
+
+        // SORT_STRING: PHP reads some of these bytes as numbers.
+        ksort($own, SORT_STRING);
+
+        return $own;
     }
 
     private function outline(): void
@@ -182,7 +224,7 @@ final class AddressList
         $count = Span::between($first, $last)->count();
 
         return self::row((string) $first, [
-            'address' => $first->compare($last) === 0 ? (string) $first : __(':first to :last', ['first' => (string) $first, 'last' => self::ending($first, $last)]),
+            'address' => Words::stretch($first, $last),
             'state' => $count === null ? __('Free') : __(':count free', ['count' => number_format($count)]),
             'note' => $forCustomers ? __('For ISPGrid\'s customers') : '',
             'free' => true,
@@ -190,13 +232,17 @@ final class AddressList
     }
 
     /**
-     * An address that only ISPGrid knows.
+     * An address that nobody recorded here: ISPGrid or a NAT entry knows it.
      *
+     * @param  Entry  $entry
      * @return Row
      */
-    private function fromIspgrid(Address $address, ?IpInventoryAddress $known): array
+    private function unrecorded(Address $address, array $entry): array
     {
+        $known = $entry['ispgrid'];
+
         return self::row((string) $address, match (true) {
+            $known === null && ! $entry['gateway'] => ['state' => __('Used'), 'add' => (string) $address],
             $known === null => ['state' => __('Gateway'), 'color' => 'blue', 'note' => __('From ISPGrid')],
             $known->state === IpInventoryAddress::TAKEN_OUT => ['state' => __('Free'), 'note' => __('Taken out in ISPGrid, so it can be used here'), 'add' => (string) $address],
             $known->accountId === null => ['state' => __('Used'), 'note' => __('Marked as used in ISPGrid')],
@@ -249,16 +295,6 @@ final class AddressList
     }
 
     /**
-     * The end of a stretch, short when only the last number differs: "203.0.113.67 to .81".
-     */
-    private static function ending(Address $first, Address $last): string
-    {
-        return $first->family() === 4 && substr($first->bytes, 0, 3) === substr($last->bytes, 0, 3)
-            ? '.'.ord($last->bytes[3])
-            : (string) $last;
-    }
-
-    /**
      * @param  array<string, mixed>  $details
      * @return Row
      */
@@ -266,7 +302,7 @@ final class AddressList
     {
         return $details + [
             'key' => $address, 'address' => $address, 'state' => '', 'color' => 'zinc', 'name' => '', 'href' => null,
-            'device' => '', 'note' => '', 'id' => null, 'add' => '', 'free' => false,
+            'device' => '', 'note' => '', 'nat' => [], 'id' => null, 'add' => '', 'free' => false,
         ];
     }
 }

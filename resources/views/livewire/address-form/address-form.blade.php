@@ -45,6 +45,20 @@
                     </span>
                 </div>
 
+                @if ($this->nats !== [])
+                    <div class="grid grid-cols-1 gap-3">
+                        <x-ui.heading>{{ __('NAT') }}</x-ui.heading>
+                        <ul class="grid grid-cols-1 gap-2 text-sm">
+                            @foreach ($this->nats as $nat)
+                                <li>
+                                    {{ $nat['kind'] }}: <span dir="ltr" class="font-mono">{{ $nat['other'] }}</span>
+                                    <span class="text-zinc-600 dark:text-zinc-400">{{ $nat['name'] }}</span>
+                                </li>
+                            @endforeach
+                        </ul>
+                    </div>
+                @endif
+
                 @if ($addressId !== null)
                     <div class="grid grid-cols-1 gap-3">
                         <x-ui.heading>{{ __('History') }}</x-ui.heading>
