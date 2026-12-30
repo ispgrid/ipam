@@ -4,21 +4,6 @@ use Ispgrid\Ipam\Net\Address;
 use Ispgrid\Ipam\Net\Block;
 use Ispgrid\Ipam\Net\Span;
 
-function address(string $text): Address
-{
-    return Address::parse($text) ?? throw new InvalidArgumentException("Not an address: {$text}");
-}
-
-function block(string $text): Block
-{
-    return Block::parse($text) ?? throw new InvalidArgumentException("Not a block: {$text}");
-}
-
-function span(string $text): Span
-{
-    return Span::parse($text) ?? throw new InvalidArgumentException("Not a span: {$text}");
-}
-
 it('reads and writes an address in one spelling', function (string $typed, string $written, int $family) {
     $address = Address::parse($typed);
 

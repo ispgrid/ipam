@@ -21,6 +21,7 @@
         "ispgrid": {
             "name": "IPAM",
             "core": ["0.1"],
+            "databases": ["ispgrid_ipam"],
             "providers": ["Ispgrid\\Ipam\\IpamServiceProvider"]
         }
     },

@@ -10,7 +10,7 @@ and what each one is used for.
 ## What it does
 
 - **A page of its own:** Add-ons, then IPAM. It is empty for now.
-- **Permission:** "View IPAM" on the Roles screen. Admin has it; no other role gets it on install.
+- **Permissions:** "View IPAM" and "Edit IPAM" on the Roles screen. Admin has both; no other role gets one on install.
 - English, Hindi, Bengali, Portuguese (Brazil), Indonesian, Urdu and Arabic.
 
 ISPGrid itself already keeps the IP ranges your customers get their static IPs from (Network, then IP ranges). This
@@ -26,7 +26,7 @@ cp composer.json composer.lock ../addon-backup/      # restore them when you are
 composer config repositories.ispgrid-ipam '{"type": "path", "url": "../ispgrid-ipam", "options": {"symlink": true}}'
 composer require ispgrid/ipam:@dev
 ISPGRID_ADDONS=on php vendor/bin/pest --test-directory=vendor/ispgrid/ipam/tests vendor/ispgrid/ipam/tests
-vendor/bin/pint ../ispgrid-ipam/src ../ispgrid-ipam/database ../ispgrid-ipam/routes ../ispgrid-ipam/tests ../ispgrid-ipam/resources
+vendor/bin/pint ../ispgrid-ipam/src ../ispgrid-ipam/config ../ispgrid-ipam/database ../ispgrid-ipam/routes ../ispgrid-ipam/tests ../ispgrid-ipam/resources
 ```
 
 Do not commit the changed `composer.json` and `composer.lock` in the ISPGrid checkout. See
@@ -34,8 +34,11 @@ Do not commit the changed `composer.json` and `composer.lock` in the ISPGrid che
 
 | Folder | What is in it |
 |---|---|
-| `src/` | The provider, which registers everything with ISPGrid, and the permission names |
-| `database/migrations/` | The permission rows |
+| `src/` | The provider, which registers everything with ISPGrid, the permission names and the history |
+| `src/Net/` | IPv4 and IPv6 arithmetic: addresses, blocks and first-to-last ranges |
+| `src/Models/` | The records in the add-on's own database, `ispgrid_ipam` |
+| `config/` | Where that database is, when it is not on ISPGrid's own server |
+| `database/migrations/` | That database with its tables, and the permission rows |
 | `resources/views/livewire/` | The pages: a class and a view next to it |
 | `routes/` | The page addresses, all under `/ipam` |
 | `lang/` | One file per language |

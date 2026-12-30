@@ -82,7 +82,7 @@ jobs:
 
       - name: Code style
         working-directory: core
-        run: vendor/bin/pint --test ../addon/src ../addon/database ../addon/routes ../addon/tests ../addon/resources
+        run: vendor/bin/pint --test ../addon/src ../addon/config ../addon/database ../addon/routes ../addon/tests ../addon/resources
 
       - name: Tests (MariaDB)
         working-directory: core

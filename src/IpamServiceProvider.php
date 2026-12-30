@@ -10,10 +10,23 @@ use Illuminate\Support\ServiceProvider;
 use Livewire\Livewire;
 
 /**
- * IP address management. ISPGrid loads this provider because composer.json lists it in extra.ispgrid.providers.
+ * IP address management, with its own database (connection "ipam"). ISPGrid loads this provider because composer.json
+ * lists it in extra.ispgrid.providers.
  */
 class IpamServiceProvider extends ServiceProvider
 {
+    public function register(): void
+    {
+        $this->mergeConfigFrom(__DIR__.'/../config/ipam.php', 'ipam');
+
+        /** @var array<string, mixed> $base */
+        $base = config('database.connections.mysql');
+        $own = array_filter((array) config('ipam.database', []), fn (mixed $value): bool => $value !== null && $value !== '');
+        $default = $this->app->environment('testing') ? 'ispgrid_ipam_test' : 'ispgrid_ipam';
+
+        config(['database.connections.ipam' => array_merge($base, ['database' => $default], $own)]);
+    }
+
     public function boot(): void
     {
         $this->loadMigrationsFrom(__DIR__.'/../database/migrations');
@@ -22,6 +35,7 @@ class IpamServiceProvider extends ServiceProvider
         Livewire::addNamespace('ipam', viewPath: __DIR__.'/../resources/views/livewire');
 
         Abilities::register($this->app->make(Permissions::class));
+        History::registerLabels();
 
         $this->app->make(Navigation::class)->add(new NavItem(
             group: 'addons',
