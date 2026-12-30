@@ -28,7 +28,7 @@ class IpamServiceProvider extends ServiceProvider
 
         config(['database.connections.ipam' => array_merge($base, ['database' => $default], $own)]);
 
-        // ISPGrid tells its IP ranges and static IPs since 0.1.40.
+        // ISPGrid tells its IP ranges and static IPs since 0.1.41.
         $this->app->bind(IspgridRanges::class, fn (Application $app): IspgridRanges => new IspgridRanges(
             class_exists(IpInventory::class) ? $app->make(IpInventory::class) : null,
         ));

@@ -195,7 +195,7 @@ it('has no share for IPv6', function () {
         ->share()->toBeNull();
 });
 
-it('works without the hook of ISPGrid 0.1.40', function () {
+it('works without the hook of ISPGrid 0.1.41', function () {
     ispgridRange('203.0.113.0/26', gateway: '203.0.113.1');
     addBlock('203.0.113.0/24');
     $this->app->bind(IspgridRanges::class, fn () => new IspgridRanges(null));

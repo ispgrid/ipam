@@ -11,7 +11,7 @@ use Ispgrid\Ipam\Net\Span;
 
 /**
  * What ISPGrid knows: its IP ranges and which customer has which static IP. It is asked each time and never stored.
- * An ISPGrid older than 0.1.40 cannot answer: then there are no ranges, and the pages say so.
+ * An ISPGrid older than 0.1.41 cannot answer: then there are no ranges, and the pages say so.
  */
 final readonly class IspgridRanges
 {

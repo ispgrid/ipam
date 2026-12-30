@@ -86,7 +86,7 @@ also have "View customers".
 
 ## Install
 
-Needs ISPGrid 0.1.40 or newer to show its IP ranges and customers' static IPs. On an older one everything else works.
+Needs ISPGrid 0.1.41 or newer to show its IP ranges and customers' static IPs. On an older one everything else works.
 
 ```bash
 sudo ispgrid addon add ispgrid/ipam

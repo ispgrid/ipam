@@ -25,7 +25,7 @@ it('reserves nothing in another section', function () {
     expect(app(IspgridRanges::class)->reserves(Section::query()->create(['name' => 'POP B']), address('203.0.113.4')))->toBeFalse();
 });
 
-it('has nothing to say without the hook of ISPGrid 0.1.40', function () {
+it('has nothing to say without the hook of ISPGrid 0.1.41', function () {
     ispgridRange('203.0.113.0/28', gateway: '203.0.113.1');
     $ranges = new IspgridRanges(null);
 
