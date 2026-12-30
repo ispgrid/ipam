@@ -46,6 +46,21 @@ class Address extends Model
     }
 
     /**
+     * Its fields for the history, named as the form names them.
+     *
+     * @return array<string, ?string>
+     */
+    public function details(): array
+    {
+        return [
+            'Status' => ucfirst($this->state->value),
+            'Name' => $this->hostname,
+            'Device' => $this->device,
+            'Note' => $this->note,
+        ];
+    }
+
+    /**
      * @return BelongsTo<Section, $this>
      */
     public function section(): BelongsTo

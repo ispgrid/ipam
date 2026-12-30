@@ -11,14 +11,31 @@ final class TreeRows
     private const PIECES = 20;
 
     /**
-     * @return list<array{key: string, depth: int, network: string, name: string, vlan: string, ispgrid: bool, fullness: string, share: ?int, free: ?string, inside: string}>
+     * @return list<array{key: string, depth: int, network: string, href: string, name: string, vlan: string, ispgrid: bool, fullness: string, share: ?int, free: ?string, inside: string}>
      */
     public static function of(BlockTree $tree): array
     {
         $rows = [];
 
         foreach ($tree->roots as $root) {
-            self::add($rows, $root);
+            self::add($rows, $root, 0);
+        }
+
+        return $rows;
+    }
+
+    /**
+     * Only the lines inside this one, for its own page.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public static function inside(Node $node): array
+    {
+        $rows = [];
+
+        if ($node->hasBlocks) {
+            self::add($rows, $node, -1);
+            array_shift($rows);
         }
 
         return $rows;
@@ -41,15 +58,26 @@ final class TreeRows
     }
 
     /**
+     * The page of a line: a recorded block's, or the one that shows an IP range of ISPGrid.
+     */
+    public static function href(Node $node): string
+    {
+        return $node->block !== null
+            ? route('ipam.blocks.show', $node->block->id)
+            : route('ipam.ranges.show', (int) $node->range?->id);
+    }
+
+    /**
      * @param  list<array<string, mixed>>  $rows
      */
-    private static function add(array &$rows, Node $node): void
+    private static function add(array &$rows, Node $node, int $depth): void
     {
         $network = (string) $node->span;
         $rows[] = [
             'key' => $network,
-            'depth' => $node->depth,
+            'depth' => $depth,
             'network' => $network,
+            'href' => self::href($node),
             'name' => $node->name(),
             'vlan' => $node->block?->vlan === null ? '' : __('VLAN :number', ['number' => $node->block->vlan->number]),
             'ispgrid' => $node->range !== null,
@@ -60,7 +88,7 @@ final class TreeRows
         ];
 
         foreach ($node->children as $child) {
-            self::add($rows, $child);
+            self::add($rows, $child, $depth + 1);
         }
 
         if ($node->hasBlocks && ! $node->whole && $node->network !== null && $node->total !== null && $node->used < $node->total) {
@@ -68,7 +96,8 @@ final class TreeRows
             $free = $node->total - $node->used;
             $rows[] = [
                 'key' => "free-{$network}",
-                'depth' => $node->depth + 1,
+                'depth' => $depth + 1,
+                'href' => '',
                 'network' => trans_choice(':count address free|:count addresses free', $free, ['count' => number_format($free)]),
                 'name' => '',
                 'vlan' => '',

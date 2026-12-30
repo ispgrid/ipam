@@ -72,7 +72,7 @@ final class History
      * The entries about a block (also those of the addresses in it) or about one address, newest first.
      *
      * @param  array{section: int, block?: string, address?: string}  $about
-     * @return Collection<int, array{when: string, who: string, what: string, item: string, changes: list<array{field: string, old: ?string, new: ?string}>}>
+     * @return Collection<int, array{when: string, who: string, what: string, item: string, details: string, changes: list<array{field: string, old: ?string, new: ?string}>}>
      */
     public static function for(array $about, int $limit = 20): Collection
     {
@@ -94,8 +94,23 @@ final class History
                 'who' => $entry->causer instanceof User ? $entry->causer->name : __('System'),
                 'what' => self::label(substr((string) $entry->event, strlen('ipam-'))),
                 'item' => (string) $entry->getProperty('item'),
+                'details' => implode(', ', array_map(self::inWords(...), self::changes($entry))),
                 'changes' => self::changes($entry),
             ]);
+    }
+
+    /**
+     * "Name: Server → Servers", or only the value when there was none before.
+     *
+     * @param  array{field: string, old: ?string, new: ?string}  $change
+     */
+    private static function inWords(array $change): string
+    {
+        return "{$change['field']}: ".match (null) {
+            $change['old'] => $change['new'],
+            $change['new'] => "{$change['old']} → ".__('None'),
+            default => "{$change['old']} → {$change['new']}",
+        };
     }
 
     public static function registerLabels(): void
@@ -130,19 +145,19 @@ final class History
 
         return array_map(fn (string $field): array => [
             'field' => __($field),
-            'old' => self::value($old[$field] ?? null),
-            'new' => self::value($new[$field] ?? null),
+            'old' => self::value($field, $old[$field] ?? null),
+            'new' => self::value($field, $new[$field] ?? null),
         ], array_keys($old + $new));
     }
 
     /**
-     * A ticked box is kept as "Yes".
+     * A ticked box is kept as "Yes" and a state as "Used", so both can be read in any language.
      */
-    private static function value(mixed $value): ?string
+    private static function value(string $field, mixed $value): ?string
     {
-        return match ($value) {
-            null => null,
-            'Yes' => __('Yes'),
+        return match (true) {
+            $value === null => null,
+            $value === 'Yes', $field === 'Status' => __((string) $value),
             default => (string) $value,
         };
     }

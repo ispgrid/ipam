@@ -86,6 +86,30 @@ final readonly class BlockTree
     }
 
     /**
+     * The line of an IP range of ISPGrid, by its id there.
+     */
+    public function range(int $id): ?Node
+    {
+        return array_find($this->nodes(), fn (Node $node): bool => $node->range?->id === $id);
+    }
+
+    /**
+     * The line right above this one.
+     */
+    public function above(Node $node): ?Node
+    {
+        $above = null;
+        $nodes = $this->roots;
+
+        while (($next = array_find($nodes, fn (Node $one): bool => $one !== $node && $one->span->contains($node->span) && in_array($node, $one->lines(), true))) !== null) {
+            $above = $next;
+            $nodes = $next->children;
+        }
+
+        return $above;
+    }
+
+    /**
      * The first address of this line that nobody uses. Addresses of an IP range of ISPGrid are never offered.
      */
     public function nextAddress(Node $node): ?Address

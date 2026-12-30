@@ -9,7 +9,7 @@ use Ispgrid\Ipam\Models\Block;
 it('ships every string it shows in every panel language', function () {
     $root = dirname(__DIR__, 2);
     // The history translates the names of a record's fields.
-    $strings = ["ISPGrid's ranges", ...array_keys((new Block)->details())];
+    $strings = ["ISPGrid's ranges", ...array_keys((new Block)->details()), 'Status', 'Device'];
 
     foreach (['src', 'resources'] as $folder) {
         $files = new RecursiveIteratorIterator(new RecursiveDirectoryIterator("{$root}/{$folder}", FilesystemIterator::SKIP_DOTS));
